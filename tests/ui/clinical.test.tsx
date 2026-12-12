@@ -27,7 +27,7 @@ test('the image chip picks only image questions whose image is on the device', a
 test('an image question shows the image and its credit', async () => {
   await renderApp({ bankFile: 'v11.csv', seed })
   await start(/image questions/i)
-  fireEvent.click(screen.getByRole('button', { name: /^start$/i }))
+  fireEvent.click(screen.getByRole('button', { name: /^start/i }))
   expect(await screen.findByRole('img', { name: /inferior stemi/i })).toBeTruthy()
   expect(screen.getByText(/Inferior STEMI — Dr X, CC BY-SA 4.0/)).toBeTruthy()
 })
@@ -35,7 +35,7 @@ test('an image question shows the image and its credit', async () => {
 test('a case question shows the case text pinned above it', async () => {
   await renderApp({ bankFile: 'v11.csv', seed })
   await start(/case sets/i)
-  fireEvent.click(screen.getByRole('button', { name: /^start$/i }))
+  fireEvent.click(screen.getByRole('button', { name: /^start/i }))
   expect(await screen.findByText('Chest pain at the market')).toBeTruthy()
   expect(screen.getByText('A 58-year-old vendor has heavy chest pain.')).toBeTruthy()
   expect(screen.getByText(/question 1 of 3/i)).toBeTruthy()

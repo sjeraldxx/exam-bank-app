@@ -350,3 +350,32 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .welcome-mark { width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 12px; display: grid; place-items: center; background: var(--scrub-soft); color: var(--scrub); }
 .welcome form { text-align: left; margin-top: 24px; display: grid; gap: 10px; }
 .welcome .skip { border: 0; color: var(--ink-2); }
+
+/* ---- Page header, segmented controls, stepper ---- */
+.pagehead { display: flex; align-items: center; gap: 6px; margin: 0 0 8px -8px; }
+.pagehead h2 { margin: 0; font-size: 24px; }
+.iconbtn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--ink); font-size: 22px; font-weight: 600; flex: none; }
+.iconbtn:hover { background: var(--surface-2); }
+.seg.wide { display: block; }
+.seg.wide legend { font-weight: 600; margin-bottom: 8px; }
+.seg-track { display: flex; flex-wrap: nowrap; gap: 0; padding: 3px; background: var(--surface-2); border-radius: 12px; overflow-x: auto; }
+.seg.wide label { flex: 1; text-align: center; border: 0; background: transparent; border-radius: 9px; padding: 9px 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); white-space: nowrap; min-height: 40px; }
+.seg.wide label.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.scope-hint { font-size: 14px; margin: 8px 2px 14px; }
+.settings-list { padding: 6px 16px 10px; }
+.settings-list > * + *:not(.scope-hint):not(.seg) { border-top: 1px solid var(--line); }
+.settings-list .scope-hint { margin-bottom: 6px; }
+.settings-list .seg.wide { margin-top: 12px; border-top: 0; }
+.settings-list .switch { margin: 0; border: 0; border-radius: 0; border-top: 1px solid var(--line); background: none; padding-left: 52px; }
+.settings-list .switch::before { left: 0; } .settings-list .switch::after { left: 3px; }
+.settings-list .switch:has(input:checked)::after { left: 19px; }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; font-weight: 600; }
+.stepper-ctl { display: flex; align-items: center; gap: 4px; }
+.stepper-ctl .iconbtn { background: var(--surface-2); width: 40px; height: 40px; }
+.stepper-ctl input { width: 64px; text-align: center; font-weight: 700; font-size: 18px; border: 0; background: transparent; -moz-appearance: textfield; }
+.stepper-ctl input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.cta-note { font-size: 14px; margin: 0 0 8px; text-align: center; }
+.sticky-cta .notice { margin: 0 0 8px; }
+.picker { margin: 10px 0; }
+.picker summary { font-weight: 600; cursor: pointer; padding: 6px 0; }
+.filters { padding-top: 12px; }

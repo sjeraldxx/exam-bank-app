@@ -22,7 +22,7 @@ async function startTutor(opts: { fixed?: boolean } = {}) {
   fireEvent.click(screen.getByRole('radio', { name: /random/i }))
   fireEvent.input(screen.getByLabelText(/number of questions/i), { target: { value: '3' } })
   if (opts.fixed) fireEvent.click(screen.getByRole('checkbox', { name: /fixed set/i }))
-  click(/^start$/i)
+  click(/^start/i)
   await screen.findByText(/question 1 of 3/i)
   return ctx
 }
@@ -69,7 +69,7 @@ test('an empty filter explains what to do instead of starting', async () => {
   fireEvent.click(screen.getByRole('radio', { name: /choose topics/i }))
   fireEvent.click(screen.getByRole('checkbox', { name: /pathology/i }))
   expect(screen.getByText('No questions match — try widening the filter.')).toBeTruthy()
-  expect((screen.getByRole('button', { name: /^start$/i }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole('button', { name: /^start/i }) as HTMLButtonElement).disabled).toBe(true)
 })
 
 test('a paused session comes back after the app restarts, with answers already saved', async () => {

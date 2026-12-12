@@ -4,15 +4,21 @@ import type { SubjectCode } from '../domain/types'
 import { abandon, finish, startSession } from '../session/engine'
 import { selectQuestions, type Scope } from '../session/select'
 import { useApp } from './state'
+import { Icon } from './Icon'
 
 type ScopeKind = 'due' | 'weak' | 'random' | 'unverified' | 'filter'
-const SCOPES: [ScopeKind, string, string][] = [
-  ['due', 'Due reviews', 'Questions the schedule says to see again now'],
-  ['weak', 'Weak spots', 'Topics you keep missing'],
-  ['random', 'Random', 'Anything from the whole bank'],
-  ['filter', 'Choose topics', 'Pick subjects, courses, topics or difficulty'],
-  ['unverified', 'Unchecked questions', "Questions you haven't verified yet"],
+const SCOPES: [ScopeKind, string, string, string][] = [
+  ['random', 'Random', 'Random', 'Anything from the whole bank, unseen questions first'],
+  ['due', 'Due reviews', 'Due', 'Questions the schedule says to see again now'],
+  ['weak', 'Weak spots', 'Weak', 'Topics you keep missing'],
+  ['filter', 'Choose topics', 'Topics', 'Pick subjects, courses, topics or difficulty'],
+  ['unverified', 'Unchecked questions', 'Unchecked', "Questions you haven't verified yet"],
 ]
+const EMPTY: Partial<Record<ScopeKind, string>> = {
+  due: 'Nothing due right now. Try Random or Weak.',
+  weak: 'No weak topics yet. Keep answering and they show up here.',
+  unverified: 'Every question is checked.',
+}
 
 export function Setup() {
   const { data, setupPreset, setSession, go, rand, now, session, record } = useApp()
@@ -23,7 +29,7 @@ export function Setup() {
   const [topics, setTopics] = useState<string[]>([])
   const [bloom, setBloom] = useState<'any' | 'lower' | 'higher'>('any')
   const [qtypes, setQtypes] = useState<('image' | 'case')[]>([])
-  const [count, setCount] = useState(20)
+  const [count, setCount] = useState(d.settings.defaultSessionSize ?? 20)
   const [fixed, setFixed] = useState(false)
   const [mode, setMode] = useState<'tutor' | 'exam'>('tutor')
 
@@ -52,21 +58,31 @@ export function Setup() {
     go('quiz')
   }
 
+  const hint = SCOPES.find(([k]) => k === kind)![3]
+  const step = (by: number) => setCount(Math.min(500, Math.max(5, Math.round((count + by) / 5) * 5)))
+
   return (
     <section class="setup">
-      <h2>New session</h2>
-      <fieldset class="scopes">
+      <div class="pagehead">
+        <button class="iconbtn" aria-label="Back" onClick={() => go('home')}><Icon name="back" /></button>
+        <h2>New session</h2>
+      </div>
+
+      <fieldset class="seg wide">
         <legend>What to study</legend>
-        {SCOPES.map(([k, label, hint]) => (
-          <label key={k} class={kind === k ? 'scope on' : 'scope'}>
+        <div class="seg-track">
+        {SCOPES.map(([k, label, short]) => (
+          <label key={k} class={kind === k ? 'on' : ''}>
             <input type="radio" name="scope" checked={kind === k} onChange={() => setKind(k)} aria-label={label} />
-            <span><strong>{label}</strong><small>{hint}</small></span>
+            {short}
           </label>
         ))}
+        </div>
       </fieldset>
+      <p class="muted scope-hint">{hint}</p>
 
       {kind === 'filter' && (
-        <div class="filters">
+        <div class="filters card">
           <fieldset class="chips">
             <legend>Subjects</legend>
             {SUBJECT_CODES.map((c) => (
@@ -76,27 +92,33 @@ export function Setup() {
               </label>
             ))}
           </fieldset>
-          {allCourses.length > 0 && (
-            <fieldset class="chips">
-              <legend>Courses</legend>
-              {allCourses.map((c) => (
-                <label key={c} class={courses.includes(c) ? 'chip on' : 'chip'}>
-                  <input type="checkbox" checked={courses.includes(c)} onChange={() => toggle(courses, c, setCourses)} />
-                  {c}
-                </label>
-              ))}
-            </fieldset>
-          )}
           {visibleTopics.length > 0 && (
-            <fieldset class="chips">
-              <legend>Topics</legend>
-              {visibleTopics.map((t) => (
-                <label key={t} class={topics.includes(t) ? 'chip on' : 'chip'}>
-                  <input type="checkbox" checked={topics.includes(t)} onChange={() => toggle(topics, t, setTopics)} />
-                  {t}
-                </label>
-              ))}
-            </fieldset>
+            <details class="picker">
+              <summary>Topics{topics.length ? ` (${topics.length} chosen)` : ''}</summary>
+              <fieldset class="chips">
+                <legend class="sr">Topics</legend>
+                {visibleTopics.map((t) => (
+                  <label key={t} class={topics.includes(t) ? 'chip on' : 'chip'}>
+                    <input type="checkbox" checked={topics.includes(t)} onChange={() => toggle(topics, t, setTopics)} />
+                    {t}
+                  </label>
+                ))}
+              </fieldset>
+            </details>
+          )}
+          {allCourses.length > 0 && (
+            <details class="picker">
+              <summary>Courses{courses.length ? ` (${courses.length} chosen)` : ''}</summary>
+              <fieldset class="chips">
+                <legend class="sr">Courses</legend>
+                {allCourses.map((c) => (
+                  <label key={c} class={courses.includes(c) ? 'chip on' : 'chip'}>
+                    <input type="checkbox" checked={courses.includes(c)} onChange={() => toggle(courses, c, setCourses)} />
+                    {c}
+                  </label>
+                ))}
+              </fieldset>
+            </details>
           )}
           <fieldset class="chips">
             <legend>Question type</legend>
@@ -119,35 +141,43 @@ export function Setup() {
         </div>
       )}
 
-      <div class="sizing">
-        <label class="field">
-          Number of questions
-          <input type="number" inputMode="numeric" min={1} max={500} value={count} onInput={(e) => setCount(Math.max(1, Number((e.target as HTMLInputElement).value) || 1))} />
-        </label>
+      <div class="card settings-list">
+        <div class="stepper">
+          <label for="qcount">Number of questions</label>
+          <div class="stepper-ctl">
+            <button class="iconbtn" aria-label="Fewer questions" onClick={() => step(-5)}>−</button>
+            <input id="qcount" type="number" inputMode="numeric" min={1} max={500} value={count} onInput={(e) => setCount(Math.max(1, Number((e.target as HTMLInputElement).value) || 1))} />
+            <button class="iconbtn" aria-label="More questions" onClick={() => step(5)}>+</button>
+          </div>
+        </div>
         <label class="switch">
           <input type="checkbox" checked={fixed} onChange={() => setFixed(!fixed)} aria-label="Fixed set" />
           <span><strong>Fixed set</strong><small>No ending early. You can pause and come back.</small></span>
         </label>
-        <fieldset class="seg">
+        <fieldset class="seg wide">
           <legend>Mode</legend>
+          <div class="seg-track">
           <label class={mode === 'tutor' ? 'on' : ''}>
-            <input type="radio" name="mode" checked={mode === 'tutor'} onChange={() => setMode('tutor')} />
-            Tutor: explanation after each
+            <input type="radio" name="mode" checked={mode === 'tutor'} onChange={() => setMode('tutor')} aria-label="Tutor: explanation after each" />
+            Tutor
           </label>
           <label class={mode === 'exam' ? 'on' : ''}>
-            <input type="radio" name="mode" checked={mode === 'exam'} onChange={() => setMode('exam')} />
-            Exam: timed, results at the end
+            <input type="radio" name="mode" checked={mode === 'exam'} onChange={() => setMode('exam')} aria-label="Exam: timed, results at the end" />
+            Exam
           </label>
+          </div>
         </fieldset>
+        <p class="muted scope-hint">{mode === 'tutor' ? 'See the explanation after each answer.' : `Timed (${d.settings.examSeconds} s a question), results at the end.`}</p>
       </div>
 
       {session && <p class="notice">Starting this ends your paused session. Answers you've given so far are already saved{session.cfg.fixed ? ', and the set counts as abandoned' : ''}.</p>}
-      {poolSize === 0
-        ? <p class="notice">No questions match — try widening the filter.</p>
-        : <p class="muted">{size === count ? `${size} questions ready.` : `Only ${poolSize} match, so this session will have ${size}.`}</p>}
-      <div class="row">
-        <button class="ghost" onClick={() => go('home')}>Back</button>
-        <button class="primary" disabled={poolSize === 0} onClick={() => void begin()}>Start</button>
+      <div class="sticky-cta">
+        {poolSize === 0
+          ? <p class="notice">{kind === 'filter' ? 'No questions match — try widening the filter.' : EMPTY[kind] ?? 'No questions match — try widening the filter.'}</p>
+          : size < count && <p class="muted cta-note">Only {poolSize} match, so this session will have {size}.</p>}
+        <button class="btn primary block" disabled={poolSize === 0} onClick={() => void begin()}>
+          {poolSize === 0 ? 'Start' : `Start ${size} question${size === 1 ? '' : 's'}`}
+        </button>
       </div>
     </section>
   )
