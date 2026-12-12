@@ -20,7 +20,7 @@ export function buildSchedule(events: Event[]): Map<string, CardState> {
   for (const e of attempts) {
     if (e.kind !== 'attempt') continue
     const at = new Date(e.at)
-    const card = cards.get(e.qid) ?? createEmptyCard(at)
+    const card: Card = cards.get(e.qid) ?? createEmptyCard<Card>(at)
     const next = scheduler.next(card, at, toRating(e.correct, e.confidence)).card
     cards.set(e.qid, next)
     out.set(e.qid, { due: next.due, reps: next.reps, lapses: next.lapses, lastAt: at })

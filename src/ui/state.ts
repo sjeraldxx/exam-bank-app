@@ -1,0 +1,168 @@
+import { createContext } from 'preact'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { localDate } from '../domain/config'
+import type { CheckinEvent, Event, Question } from '../domain/types'
+import { verifiedOverlay } from '../events/log'
+import type { Scope } from '../session/select'
+import type { SessionConfig, SessionState } from '../session/engine'
+import { buildSchedule, dueIds, type CardState } from '../srs/scheduler'
+import { confusionPairs, topicStatuses, type TopicInfo } from '../stats/coverage'
+import type { Settings, Store } from '../store/db'
+import { GitHub } from '../sync/github'
+import { sync } from '../sync/sync'
+
+export interface Deps {
+  store: Store
+  now?: () => Date
+  rand?: () => number
+  makeGitHub?: (s: Settings) => GitHub | null
+}
+
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'settings'
+
+export interface Data {
+  bank: Question[]
+  events: Event[]
+  settings: Settings
+  schedule: Map<string, CardState>
+  due: string[]
+  statuses: Map<string, TopicInfo>
+  weakTopics: Set<string>
+  pairs: { a: string; b: string; count: number }[]
+  todayCheckin?: CheckinEvent
+  today: string
+}
+
+export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
+
+export interface AppCtx {
+  data: Data | null
+  now: () => Date
+  rand: () => number
+  route: Route
+  go: (r: Route) => void
+  record: (evs: Event[]) => Promise<void>
+  refresh: () => Promise<void>
+  syncNow: () => Promise<string | null>
+  syncing: boolean
+  saveSettings: (p: Partial<Settings>) => Promise<void>
+  github: () => GitHub | null
+  session: ActiveSession | null
+  setSession: (s: ActiveSession | null) => void
+  review: ActiveSession | null
+  setReview: (s: ActiveSession | null) => void
+  setupPreset: Scope | null
+  setSetupPreset: (s: Scope | null) => void
+  store: Store
+}
+
+export const Ctx = createContext<AppCtx>(null as unknown as AppCtx)
+export const useApp = () => useContext(Ctx)
+
+export const defaultGitHub = (s: Settings) => (s.token ? new GitHub(s.token, s.owner, s.repo) : null)
+
+export function guessDevice(): string {
+  if (typeof navigator === 'undefined') return 'device'
+  const ua = navigator.userAgent
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ipad'
+  if (/iPhone/.test(ua)) return 'iphone'
+  return 'browser'
+}
+
+function derive(bank: Question[], events: Event[], settings: Settings, now: Date): Data {
+  const overlay = verifiedOverlay(events)
+  const b = bank.map((q) => (overlay.has(q.id) ? { ...q, verified: overlay.get(q.id)! } : q))
+  const known = new Set(b.map((q) => q.id))
+  const schedule = buildSchedule(events)
+  const statuses = topicStatuses(b, events, now)
+  const today = localDate(now)
+  let todayCheckin: CheckinEvent | undefined
+  for (const e of events) if (e.kind === 'checkin' && e.date === today) todayCheckin = e
+  return {
+    bank: b,
+    events,
+    settings,
+    schedule,
+    due: dueIds(schedule, now).filter((id) => known.has(id)),
+    statuses,
+    weakTopics: new Set([...statuses].filter(([, s]) => s.status === 'weak').map(([t]) => t)),
+    pairs: confusionPairs(b, events),
+    todayCheckin,
+    today,
+  }
+}
+
+export function useAppState(deps: Deps): AppCtx {
+  const now = deps.now ?? (() => new Date())
+  const rand = deps.rand ?? Math.random
+  const makeGitHub = deps.makeGitHub ?? defaultGitHub
+  const [data, setData] = useState<Data | null>(null)
+  const [route, setRoute] = useState<Route>('home')
+  const [syncing, setSyncing] = useState(false)
+  const [session, setSession] = useState<ActiveSession | null>(null)
+  const [review, setReview] = useState<ActiveSession | null>(null)
+  const [setupPreset, setSetupPreset] = useState<Scope | null>(null)
+  const settingsRef = useRef<Settings | null>(null)
+
+  const refresh = useCallback(async () => {
+    const [bank, events, settings] = await Promise.all([deps.store.getQuestions(), deps.store.getEvents(), deps.store.getSettings()])
+    if (!settings.device) {
+      settings.device = guessDevice()
+      await deps.store.setSettings({ device: settings.device })
+    }
+    settingsRef.current = settings
+    setData(derive(bank, events, settings, now()))
+  }, [deps.store])
+
+  const github = useCallback(() => (settingsRef.current ? makeGitHub(settingsRef.current) : null), [])
+
+  const syncNow = useCallback(async (): Promise<string | null> => {
+    const gh = github()
+    if (!gh) return 'Not synced — add your GitHub token in Settings.'
+    setSyncing(true)
+    try {
+      await sync(deps.store, gh, now())
+      return null
+    } catch (e) {
+      return (e as Error).message
+    } finally {
+      await refresh()
+      setSyncing(false)
+    }
+  }, [refresh, github])
+
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const record = useCallback(async (evs: Event[]) => {
+    await deps.store.addEvents(evs, true)
+    await refresh()
+    if (syncTimer.current) clearTimeout(syncTimer.current)
+    syncTimer.current = setTimeout(() => void syncNow(), 1500)
+  }, [refresh, syncNow])
+
+  const saveSettings = useCallback(async (p: Partial<Settings>) => {
+    await deps.store.setSettings(p)
+    await refresh()
+  }, [refresh])
+
+  useEffect(() => {
+    void refresh().then(() => {
+      if (settingsRef.current?.token && typeof navigator !== 'undefined' && navigator.onLine !== false) void syncNow()
+    })
+    const onOnline = () => void syncNow()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [])
+
+  const go = useCallback((r: Route) => {
+    setRoute(r)
+    if (typeof window !== 'undefined') window.scrollTo?.(0, 0)
+  }, [])
+
+  return useMemo(
+    () => ({
+      data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
+      session, setSession, review, setReview, setupPreset, setSetupPreset, store: deps.store,
+    }),
+    [data, route, syncing, session, review, setupPreset],
+  )
+}

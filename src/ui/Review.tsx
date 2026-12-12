@@ -1,0 +1,83 @@
+import { localDate, parseLocalDate } from '../domain/config'
+import { isCorrect, reviewItems, startSession } from '../session/engine'
+import { useApp } from './state'
+
+export function whenText(due: Date, now: Date): string {
+  const days = Math.round((parseLocalDate(localDate(due)).getTime() - parseLocalDate(localDate(now)).getTime()) / 86400000)
+  if (days <= 0) return 'today'
+  if (days === 1) return 'tomorrow'
+  if (days < 14) return `in ${days} days`
+  if (days < 60) return `in ${Math.round(days / 7)} weeks`
+  return `in ${Math.round(days / 30)} months`
+}
+
+export function Review() {
+  const { review, data, go, setSession, setReview, rand, now } = useApp()
+  if (!review) {
+    go('home')
+    return null
+  }
+  const { cfg, state, practice } = review
+  const answered = state.answers.map((d, i) => (d ? { q: cfg.questions[i], d } : null)).filter(Boolean) as { q: (typeof cfg.questions)[number]; d: NonNullable<(typeof state.answers)[number]> }[]
+  const right = answered.filter(({ q, d }) => isCorrect(q, d)).length
+  const items = reviewItems(state, cfg)
+  const pct = answered.length ? Math.round((right / answered.length) * 100) : 0
+
+  const byTopic = new Map<string, { right: number; total: number }>()
+  for (const { q, d } of answered) {
+    const t = byTopic.get(q.topic) ?? { right: 0, total: 0 }
+    t.total++
+    if (isCorrect(q, d)) t.right++
+    byTopic.set(q.topic, t)
+  }
+  const weakest = [...byTopic].filter(([, t]) => t.right < t.total).sort((a, b) => a[1].right / a[1].total - b[1].right / b[1].total)[0]
+
+  const comeback = items
+    .map((it) => ({ it, due: data!.schedule.get(it.question.id)?.due }))
+    .filter((x) => x.due)
+  const uniqueWhen = [...new Set(comeback.map((x) => whenText(x.due!, now())))]
+
+  const retry = () => {
+    const questions = items.map((x) => x.question)
+    const c = { ...cfg, questions, mode: 'tutor' as const, fixed: false }
+    setSession({ cfg: c, state: startSession(c, rand, Date.now()), practice: true })
+    setReview(null)
+    go('quiz')
+  }
+
+  return (
+    <section class="review">
+      <h2>{state.status === 'abandoned' ? 'Set abandoned' : 'Session done'}</h2>
+      <p class="score"><strong>{right}/{answered.length}</strong> <span>({pct}%)</span></p>
+      {practice && <p class="muted">Practice round — not counted in your schedule or stats.</p>}
+      {weakest && <p>Weakest today: {weakest[0]} ({weakest[1].right}/{weakest[1].total})</p>}
+
+      {items.length === 0 ? <p class="good">Nothing missed and no guesses. Well done.</p> : (
+        <>
+          <h3>{items.length === 1 ? '1 to go over' : `${items.length} to go over`}</h3>
+          <ul class="missed" aria-label="Missed questions">
+            {items.map(({ question: q, draft, correct }) => (
+              <li key={q.id}>
+                <p class="stem small">{q.stem}</p>
+                <p class="yours">
+                  {correct ? 'You guessed right: ' : draft.chosen ? `You chose: ${q.options[draft.chosen]}. ` : 'Time ran out. '}
+                  {!correct && <>Answer: <strong>{q.options[q.answer]}</strong></>}
+                  {correct && <strong>{q.options[q.answer]}</strong>}
+                </p>
+                <p class="explain">{q.explanation}</p>
+                {q.hook && <p class="hook">{q.hook}</p>}
+              </li>
+            ))}
+          </ul>
+          {!practice && uniqueWhen.length > 0 && (
+            <p class="muted">These come back {uniqueWhen.join(', ')}, then at growing gaps until they stick.</p>
+          )}
+        </>
+      )}
+      <div class="row">
+        {items.length > 0 && <button class="ghost" onClick={retry}>Retry missed now</button>}
+        <button class="primary" onClick={() => { setReview(null); go('home') }}>Done</button>
+      </div>
+    </section>
+  )
+}
