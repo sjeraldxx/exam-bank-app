@@ -23,7 +23,7 @@ test('progress shows the current week range and goal vs done', async () => {
 test('importing a plexus csv asks for a subject and previews 3 items with no errors', async () => {
   await renderApp({ withBank: false })
   await screen.findByText(/your bank is empty/i)
-  tab(/^add questions$/i)
+  tab(/^add$/i)
   const input = screen.getByLabelText(/choose a file/i) as HTMLInputElement
   const file = new File([fx('plexus.csv')], 'sample-week.csv', { type: 'text/csv' })
   Object.defineProperty(input, 'files', { value: [file] })

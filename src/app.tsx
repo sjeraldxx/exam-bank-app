@@ -12,7 +12,7 @@ import { useEffect, useState } from 'preact/hooks'
 const TABS: { route: Route; label: string }[] = [
   { route: 'home', label: 'Study' },
   { route: 'progress', label: 'Progress' },
-  { route: 'import', label: 'Add questions' },
+  { route: 'import', label: 'Add' },
   { route: 'settings', label: 'Settings' },
 ]
 
@@ -27,7 +27,7 @@ function Shell({ deps }: { deps: Deps }) {
         <header class="topbar">
           <h1>Exam Bank</h1>
           {data && route !== 'settings' && !data.settings.token && (
-            <button class="sync-hint" onClick={() => go('settings')}>Not synced — add your GitHub token</button>
+            <button class="sync-hint" onClick={() => go('settings')}>Not synced: add token</button>
           )}
           {data?.settings.token && route !== 'settings' && data.settings.lastSyncError && (
             <button class="sync-hint warn" onClick={() => go('settings')}>Not synced — tap to fix</button>
