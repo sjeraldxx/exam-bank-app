@@ -19,6 +19,7 @@ export const SYNONYMS: Record<string, string> = {
 
 function stem(w: string): string {
   if (w.length < 5 || /\d/.test(w)) return w
+  if (w.endsWith('ies')) return w.slice(0, -3) + 'y'
   for (const end of ['ing', 'ed', 'es']) if (w.endsWith(end) && w.length - end.length >= 3) return w.slice(0, -end.length)
   if (w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1)
   if (w.endsWith('e')) return w.slice(0, -1)

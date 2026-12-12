@@ -39,3 +39,8 @@ test('asking again repeats the same answer', () => {
 test('sections limit what can be revealed', () => {
   expect(matchItem(st, 'Do you smoke?', new Set(), ['pe']).item).toBeNull()
 })
+
+test('plural -ies matches the singular -y', () => {
+  expect(normalize('Any allergies?')).toEqual(normalize('any allergy'))
+  expect(normalize('babies')).toEqual(normalize('baby'))
+})
