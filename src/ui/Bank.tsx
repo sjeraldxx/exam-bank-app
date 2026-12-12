@@ -67,7 +67,7 @@ export function Bank() {
                 <button aria-label={`Open question: ${q.stem.slice(0, 60)}`} onClick={() => setOpenId(q.id)}>
                   <span class="qlist-top"><strong>{q.topic}</strong>
                     {q.media.length > 0 && <span class="badge img">Image</span>}
-                    {q.case && <span class="badge case">Case</span>}
+                    {q.case && <span class="badge is-case">Case</span>}
                     {!q.verified && <span class="badge">Unchecked</span>}
                   </span>
                   <span class="qlist-stem">{q.stem.length > 90 ? q.stem.slice(0, 90) + '…' : q.stem}</span>

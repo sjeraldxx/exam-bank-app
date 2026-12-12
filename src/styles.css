@@ -463,7 +463,7 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .qlist-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 14px; }
 .qlist-stem { color: var(--ink-2); font-size: 14px; line-height: 1.4; }
 .badge.img { background: var(--scrub-soft); }
-.badge.case { background: var(--surface-2); }
+.badge.is-case { background: var(--surface-2); }
 .qview .pagehead h2 { font-size: 20px; }
 .qview-opts { list-style: none; padding: 0; display: grid; gap: 8px; margin: 0 0 14px; }
 .qview-opts li { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
@@ -471,3 +471,23 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .qview-opts li.right { background: var(--right-soft); border-color: var(--right); }
 .qview-opts li.right .icon { color: var(--right); }
 .qview-opts .key { font-weight: 700; color: var(--ink-2); }
+
+/* ---- OSCE ---- */
+.ward-chips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 4px; scrollbar-width: none; }
+.ward-chips label { white-space: nowrap; border-radius: 999px; }
+.ward-chips label.on { background: var(--scrub); color: var(--scrub-ink); border-color: var(--scrub); }
+.stations li { border-radius: 14px; box-shadow: var(--shadow); padding: 14px; }
+.stations li strong { font-size: 16px; }
+.stations li .muted { font-size: 13.5px; }
+.chat { background: var(--surface-2); border-radius: var(--radius); padding: 12px; }
+.bubble { box-shadow: var(--shadow); }
+.ask input { box-shadow: var(--shadow); }
+
+/* ---- Contrast fixes (≥ 4.5:1) ---- */
+:root { --streak: #a8560c; --right-ink: #1d6b38; --miss-ink: #9a3520; }
+@media (prefers-color-scheme: dark) { :root { --streak: #f0a75a; --right-ink: var(--right); --miss-ink: var(--miss); } }
+.opt.faded { opacity: 1; color: var(--ink-2); }
+.opt.faded .key { color: var(--ink-2); }
+.opt.right .key, .opt.right .icon, .qview-opts li.right .icon { color: var(--right-ink); }
+.week-stats .streak, .streak-tile b { color: var(--streak); }
+.opt.wrong .key, .opt.wrong .icon { color: var(--miss-ink); }
