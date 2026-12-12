@@ -20,6 +20,7 @@ export function Settings() {
   const [repo, setRepo] = useState(s.repo)
   const [seconds, setSeconds] = useState(s.examSeconds)
   const [name, setName] = useState(data!.name ?? '')
+  const [nameEdited, setNameEdited] = useState(false)
   const [size, setSize] = useState(s.defaultSessionSize ?? 20)
   const [studyMsg, setStudyMsg] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
@@ -31,10 +32,11 @@ export function Settings() {
     setMsg(err ?? 'Saved and synced.')
   }
   const saveStudy = async () => {
-    if (name.trim() !== (data!.name ?? '')) {
+    if (nameEdited && name.trim() !== (data!.name ?? '')) {
       await record([{ kind: 'profile', id: newId(), at: now().toISOString(), device: s.device, name: name.trim() }])
     }
     await saveSettings({ examSeconds: Math.max(10, seconds), defaultSessionSize: Math.min(100, Math.max(5, size)) })
+    setNameEdited(false)
     setStudyMsg('Saved.')
   }
   const doSync = async () => {
@@ -49,7 +51,7 @@ export function Settings() {
         <h3>You & study</h3>
         <label class="field">
           Your name
-          <input value={name} maxLength={40} autocomplete="given-name" placeholder="Used to greet you" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+          <input value={name} maxLength={40} autocomplete="given-name" placeholder="Used to greet you" onInput={(e) => { setName((e.target as HTMLInputElement).value); setNameEdited(true) }} />
         </label>
         <label class="field">
           Questions per session

@@ -156,7 +156,7 @@ export function Home() {
     if (!d.bank.length) return
     if (kept && once(`cheer-goal-${d.today}`)) { setToast(goalCheer(d.name)); return }
     const best = personalBest(d.events, d.today, d.name)
-    if (best && once(`cheer-best-${d.today}-${done}`)) { setToast(best); return }
+    if (best && once(`cheer-best-${d.today}`)) { setToast(best); return }
     if (once(`cheer-start-${d.today}`)) {
       setToast(startCheer({ name: d.name, today: d.today, lastActiveDay: lastActiveDay(d.events, d.today), streak: streak(d.events, d.today), firstToday: done === 0 }))
     }
@@ -186,7 +186,7 @@ export function Home() {
   const continueNow = () => {
     const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, now: t, rand, hasMedia: (p: string) => d.media.has(p), caseMedia: (id: string) => d.cases.get(id)?.media ?? [] }
     const questions = continueQuestions(d.bank, size, ctx)
-    if (!questions.length) return
+    if (!questions.length) { setHint('Nothing ready to study on this device yet. Some images haven\'t downloaded — open the app online to sync them.'); return }
     const cfg = { questions, mode: 'tutor' as const, fixed: false, secondsPerItem: d.settings.examSeconds, device: d.settings.device, dueIds: new Set(d.due) }
     setSession({ cfg, state: startSession(cfg, rand, Date.now()), practice: false })
     go('quiz')

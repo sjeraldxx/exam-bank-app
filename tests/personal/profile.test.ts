@@ -13,3 +13,10 @@ describe('currentName', () => {
   it('is undefined with no profile events', () => expect(currentName([])).toBeUndefined())
   it('survives the synced log format', () => expect(fromJsonl(toJsonl([prof('iphone', '2026-12-12T10:00:00Z', 'Ana')]))[0].kind).toBe('profile'))
 })
+
+describe('long names', () => {
+  it('keeps the full name in data; shortening is only for display', () => {
+    const long = 'Maria Clarissa Josephine Bautista-Dela Cruz'
+    expect(currentName([prof('iphone', '2026-12-12T10:00:00Z', long)])).toBe(long)
+  })
+})

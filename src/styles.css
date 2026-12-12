@@ -491,3 +491,4 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .opt.right .key, .opt.right .icon, .qview-opts li.right .icon { color: var(--right-ink); }
 .week-stats .streak, .streak-tile b { color: var(--streak); }
 .opt.wrong .key, .opt.wrong .icon { color: var(--miss-ink); }
+.sync-pill.warn { color: var(--miss-ink); }
