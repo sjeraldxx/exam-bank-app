@@ -204,7 +204,7 @@ export function useAppState(deps: Deps): AppCtx {
     })
     const onOnline = () => void syncNow()
     window.addEventListener('online', onOnline)
-    return () => window.removeEventListener('online', onOnline)
+    return () => { if (typeof window !== 'undefined') window.removeEventListener('online', onOnline) }
   }, [])
 
   const go = useCallback((r: Route) => {
