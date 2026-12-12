@@ -548,3 +548,9 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
   .setup, .welcome, section.osce, .review, .osce-picker { max-width: 760px; margin-left: auto; margin-right: auto; }
   .page > .hero, .page > .resume { max-width: none; }
 }
+
+/* ---- Responsive: Bank list + question side by side ---- */
+.bank-split { display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+.bank-detail { position: sticky; top: 12px; max-height: calc(100dvh - 40px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+.bank-detail .pick { text-align: center; padding: 40px 0; }
+.bank-detail .qview .pagehead { margin-left: -8px; }

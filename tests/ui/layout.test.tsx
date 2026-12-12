@@ -49,3 +49,28 @@ describe('rotation', () => {
     expect(screen.getByText(/how sure were you/i)).toBeTruthy()
   })
 })
+
+describe('Bank master–detail', () => {
+  const openBank = async () => fireEvent.click(within(await screen.findByRole('navigation', { name: 'Sections' })).getByRole('button', { name: 'Bank' }))
+  it('shows the list and the question together on wide screens', async () => {
+    install2(true)
+    const { bank } = await renderApp()
+    await openBank()
+    expect(await screen.findByText(/pick a question/i)).toBeTruthy()
+    fireEvent.click((await screen.findAllByRole('button', { name: /open question/i }))[0])
+    expect(await screen.findByText(bank[0].explanation)).toBeTruthy()
+    expect(screen.getByRole('searchbox', { name: /search questions/i })).toBeTruthy()
+  })
+  it('falls back to one pane when the screen narrows, keeping the open question', async () => {
+    install2(true)
+    const { bank } = await renderApp()
+    await openBank()
+    fireEvent.click((await screen.findAllByRole('button', { name: /open question/i }))[0])
+    await screen.findByText(bank[0].explanation)
+    act(() => rotate(false))
+    expect(screen.getByText(bank[0].explanation)).toBeTruthy()
+    expect(screen.queryByRole('searchbox', { name: /search questions/i })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /back to the list/i }))
+    expect(await screen.findByRole('searchbox', { name: /search questions/i })).toBeTruthy()
+  })
+})

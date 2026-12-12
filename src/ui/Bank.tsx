@@ -5,6 +5,7 @@ import { Icon } from './Icon'
 import { Import } from './Import'
 import { QuestionView } from './QuestionView'
 import { useApp } from './state'
+import { useWide } from './useMedia'
 
 const PAGE = 50
 
@@ -26,32 +27,12 @@ export function Bank() {
     return d.bank.filter((q) => (!subject || q.subject === subject) && (!needle || (q.stem + ' ' + q.topic).toLowerCase().includes(needle)))
   }, [d.bank, query, subject])
 
+  const wide = useWide()
   const open = openId ? d.bank.find((q) => q.id === openId) : undefined
-  if (open) return <QuestionView q={open} onBack={() => setOpenId(null)} />
+  if (open && !wide) return <QuestionView q={open} onBack={() => setOpenId(null)} />
 
-  return (
-    <section class="bank">
-      <h2>Your bank</h2>
-      <div class="bank-stats card">
-        <div><b>{d.bank.length} questions</b><span>{images} with images · {caseSets} case sets</span></div>
-        <div><b>{d.stations.length}</b><span>OSCE stations</span></div>
-        <div><b>{unchecked}</b><span>unchecked</span></div>
-      </div>
-      {d.settings.lastSync && <p class="muted small-print"><Icon name="sync" size={14} /> Last synced {new Date(d.settings.lastSync).toLocaleString()}</p>}
-
-      <fieldset class="seg wide">
-        <legend class="sr">Bank view</legend>
-        <div class="seg-track">
-          {([['browse', 'Browse'], ['add', 'Add questions']] as const).map(([k, l]) => (
-            <label key={k} class={view === k ? 'on' : ''}>
-              <input type="radio" name="bankview" checked={view === k} onChange={() => setView(k)} aria-label={l} />{l}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      {view === 'add' ? <Import /> : (
-        <>
+  const browse = (
+    <>
           <label class="search">
             <Icon name="search" size={18} />
             <input type="search" aria-label="Search questions" placeholder="Search stems and topics" value={query} onInput={(e) => { setQuery((e.target as HTMLInputElement).value); setShown(PAGE) }} />
@@ -77,8 +58,38 @@ export function Bank() {
           </ul>
           {list.length > shown && <button class="btn ghost block" onClick={() => setShown(shown + PAGE)}>Show more</button>}
           {!list.length && <p class="muted">No questions match.</p>}
-        </>
-      )}
+    </>
+  )
+
+  return (
+    <section class="bank">
+      <h2>Your bank</h2>
+      <div class="bank-stats card">
+        <div><b>{d.bank.length} questions</b><span>{images} with images · {caseSets} case sets</span></div>
+        <div><b>{d.stations.length}</b><span>OSCE stations</span></div>
+        <div><b>{unchecked}</b><span>unchecked</span></div>
+      </div>
+      {d.settings.lastSync && <p class="muted small-print"><Icon name="sync" size={14} /> Last synced {new Date(d.settings.lastSync).toLocaleString()}</p>}
+
+      <fieldset class="seg wide">
+        <legend class="sr">Bank view</legend>
+        <div class="seg-track">
+          {([['browse', 'Browse'], ['add', 'Add questions']] as const).map(([k, l]) => (
+            <label key={k} class={view === k ? 'on' : ''}>
+              <input type="radio" name="bankview" checked={view === k} onChange={() => setView(k)} aria-label={l} />{l}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {view === 'add' ? <Import /> : wide ? (
+        <div class="bank-split">
+          <div class="bank-list">{browse}</div>
+          <div class="bank-detail">
+            {open ? <QuestionView key={open.id} q={open} onBack={() => setOpenId(null)} /> : <p class="muted pick">Pick a question to see it here.</p>}
+          </div>
+        </div>
+      ) : browse}
     </section>
   )
 }
