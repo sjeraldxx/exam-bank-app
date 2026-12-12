@@ -86,3 +86,13 @@ test('a paused session comes back after the app restarts, with answers already s
   fireEvent.click(await screen.findByRole('button', { name: /resume session/i }))
   expect(await screen.findByText(/question 2 of 3/i)).toBeTruthy()
 })
+
+test('review without a session goes home without a render warning', async () => {
+  const { vi } = await import('vitest')
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { renderApp } = await import('../helpers/ui')
+  await renderApp({ initialRoute: 'review' } as any)
+  expect(await screen.findByText(/what kind of day/i)).toBeTruthy()
+  expect(spy.mock.calls.flat().join(' ')).not.toMatch(/while rendering/i)
+  spy.mockRestore()
+})

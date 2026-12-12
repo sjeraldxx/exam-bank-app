@@ -85,3 +85,14 @@ test('flushing records answered questions once; finish adds only the rest', asyn
   const done = finish(s, c, '2026-12-12T01:00:00.000Z')
   expect(done.events.filter((e) => e.kind === 'attempt')).toHaveLength(1)
 })
+
+test('exam time keeps running across pause', async () => {
+  const { remainingSeconds } = await import('../../src/session/engine')
+  const c = cfg({ mode: 'exam', secondsPerItem: 60 })
+  let s = startSession(c, seq(2), 0)
+  expect(remainingSeconds(s, c, 20_000)).toBe(40)
+  const resumed = JSON.parse(JSON.stringify(s)) // pause = state saved and restored
+  expect(remainingSeconds(resumed, c, 50_000)).toBe(10)
+  s = next(answer(s, c, 'A', 30_000), 30_000)
+  expect(remainingSeconds(s, c, 45_000)).toBe(45)
+})

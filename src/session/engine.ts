@@ -20,6 +20,8 @@ export interface SessionState {
   startedAt: number
   lastMark: number
   emitted: boolean[]
+  /** When each question was first shown (ms); keeps exam timers running across pause/resume. */
+  itemStartedAt?: number[]
 }
 
 export function startSession(cfg: SessionConfig, rand: () => number, now: number): SessionState {
@@ -32,6 +34,7 @@ export function startSession(cfg: SessionConfig, rand: () => number, now: number
     startedAt: now,
     lastMark: now,
     emitted: cfg.questions.map(() => false),
+    itemStartedAt: cfg.questions.map((_, i) => (i === 0 ? now : 0)),
   }
 }
 
@@ -55,7 +58,15 @@ export const markConfused = (s: SessionState, topic: string) => setCurrent(s, { 
 
 export function next(s: SessionState, now?: number): SessionState {
   const index = Math.min(s.index + 1, s.answers.length - 1)
-  return { ...s, index, lastMark: now ?? s.lastMark }
+  const at = now ?? s.lastMark
+  const itemStartedAt = [...(s.itemStartedAt ?? s.answers.map(() => 0))]
+  if (!itemStartedAt[index]) itemStartedAt[index] = at
+  return { ...s, index, lastMark: at, itemStartedAt }
+}
+
+export function remainingSeconds(s: SessionState, cfg: SessionConfig, now: number): number {
+  const started = s.itemStartedAt?.[s.index] || s.lastMark
+  return Math.max(0, cfg.secondsPerItem - Math.floor((now - started) / 1000))
 }
 
 export const answeredCount = (s: SessionState) => s.answers.filter(Boolean).length

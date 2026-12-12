@@ -16,6 +16,7 @@ export interface Deps {
   now?: () => Date
   rand?: () => number
   makeGitHub?: (s: Settings) => GitHub | null
+  initialRoute?: Route
 }
 
 export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'settings'
@@ -97,7 +98,7 @@ export function useAppState(deps: Deps): AppCtx {
   const rand = deps.rand ?? Math.random
   const makeGitHub = deps.makeGitHub ?? defaultGitHub
   const [data, setData] = useState<Data | null>(null)
-  const [route, setRoute] = useState<Route>('home')
+  const [route, setRoute] = useState<Route>(deps.initialRoute ?? 'home')
   const [syncing, setSyncing] = useState(false)
   const [session, setSession] = useState<ActiveSession | null>(null)
   const [review, setReview] = useState<ActiveSession | null>(null)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { Confidence, Letter } from '../domain/types'
 import { newId } from '../events/log'
-import { abandon, answer, answeredCount, canEnd, finish, flushAttempts, markConfused, next, rateConfidence, type SessionState } from '../session/engine'
+import { abandon, answer, answeredCount, canEnd, finish, flushAttempts, markConfused, next, rateConfidence, remainingSeconds, type SessionState } from '../session/engine'
 import { useApp } from './state'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
@@ -41,11 +41,10 @@ export function Quiz() {
   // Exam timer: one per question, restarts when the question changes.
   useEffect(() => {
     if (!exam || draft) return
-    setSecondsLeft(cfg.secondsPerItem)
-    const started = Date.now()
+    setSecondsLeft(remainingSeconds(s, cfg, Date.now()))
     const t = setInterval(() => {
-      const left = cfg.secondsPerItem - Math.floor((Date.now() - started) / 1000)
-      setSecondsLeft(Math.max(0, left))
+      const left = remainingSeconds(s, cfg, Date.now())
+      setSecondsLeft(left)
       if (left <= 0) {
         clearInterval(t)
         let st = rateConfidence(answer(s, cfg, null, Date.now()), 'guessed')

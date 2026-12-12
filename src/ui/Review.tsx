@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks'
 import { localDate, parseLocalDate } from '../domain/config'
 import { isCorrect, reviewItems, startSession } from '../session/engine'
 import { useApp } from './state'
@@ -13,10 +14,10 @@ export function whenText(due: Date, now: Date): string {
 
 export function Review() {
   const { review, data, go, setSession, setReview, rand, now } = useApp()
-  if (!review) {
-    go('home')
-    return null
-  }
+  useEffect(() => {
+    if (!review) go('home')
+  }, [review])
+  if (!review) return null
   const { cfg, state, practice } = review
   const answered = state.answers.map((d, i) => (d ? { q: cfg.questions[i], d } : null)).filter(Boolean) as { q: (typeof cfg.questions)[number]; d: NonNullable<(typeof state.answers)[number]> }[]
   const right = answered.filter(({ q, d }) => isCorrect(q, d)).length
