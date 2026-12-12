@@ -7,6 +7,8 @@ import { Review } from './ui/Review'
 import { Progress } from './ui/Progress'
 import { Import } from './ui/Import'
 import { Settings } from './ui/Settings'
+import { OscePicker } from './ui/OscePicker'
+import { OsceStation } from './ui/OsceStation'
 import { useEffect, useState } from 'preact/hooks'
 
 const TABS: { route: Route; label: string }[] = [
@@ -19,8 +21,8 @@ const TABS: { route: Route; label: string }[] = [
 function Shell({ deps }: { deps: Deps }) {
   const app = useAppState(deps)
   const { route, data, go, session } = app
-  const inSession = route === 'quiz'
-  const tabRoute = route === 'setup' || route === 'quiz' || route === 'review' ? 'home' : route
+  const inSession = route === 'quiz' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
+  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station'].includes(route) ? 'home' : route
   return (
     <Ctx.Provider value={app}>
       <div class="app">
@@ -44,6 +46,8 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'progress' && <Progress />}
               {route === 'import' && <Import />}
               {route === 'settings' && <Settings />}
+              {route === 'osce' && <OscePicker />}
+              {route === 'osce-station' && <OsceStation />}
             </>
           )}
         </main>

@@ -247,3 +247,31 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .case { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--amber); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px; }
 .case summary { font-weight: 700; cursor: pointer; }
 .case p { font-family: var(--serif); font-size: 18px; line-height: 1.5; margin: 8px 0 0; white-space: pre-wrap; }
+
+/* OSCE */
+.stations { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.stations li { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; }
+.stations li div { display: flex; flex-direction: column; gap: 2px; }
+.stations .last { font-size: 14px; color: var(--ink-2); }
+.stations .last.redo { color: var(--miss); }
+.chat { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; min-height: 40vh; }
+.bubble { max-width: 85%; padding: 10px 14px; border-radius: 16px; }
+.bubble p { margin: 0; }
+.bubble.patient { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); font-family: var(--serif); font-size: 18px; border-bottom-left-radius: 4px; }
+.bubble.you { align-self: flex-end; background: var(--scrub); color: var(--scrub-ink); border-bottom-right-radius: 4px; }
+.ask { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 8px); display: flex; gap: 8px; background: var(--bg); padding: 8px 0; }
+.ask input { flex: 1; min-height: 46px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.revealed { margin-top: 6px; color: var(--ink-2); }
+.revealed ul { margin: 6px 0 0; padding-left: 18px; }
+.checks { display: grid; gap: 6px; }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.check input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--scrub); }
+.check small { color: var(--ink-2); display: block; }
+.checklist { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; }
+.checklist li { display: flex; gap: 10px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); }
+.checklist li.missed { border-color: var(--miss); background: var(--miss-soft); }
+.checklist li.auto .mark, .checklist li.self .mark { color: var(--right); font-weight: 700; }
+.checklist li.missed .mark { color: var(--miss); font-weight: 700; }
+.model ul { margin-top: 0; }
+.claude-score { margin-top: 10px; }

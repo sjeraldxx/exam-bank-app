@@ -6,6 +6,7 @@ import type { CheckinEvent, Event, Question, Station } from '../domain/types'
 import { verifiedOverlay } from '../events/log'
 import type { Scope } from '../session/select'
 import type { SessionConfig, SessionState } from '../session/engine'
+import type { OsceState } from '../osce/engine'
 import { buildSchedule, dueIds, type CardState } from '../srs/scheduler'
 import { confusionPairs, topicStatuses, type TopicInfo } from '../stats/coverage'
 import type { Settings, Store } from '../store/db'
@@ -20,7 +21,7 @@ export interface Deps {
   initialRoute?: Route
 }
 
-export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'settings'
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'settings' | 'osce' | 'osce-station'
 
 export interface Data {
   bank: Question[]
@@ -41,6 +42,7 @@ export interface Data {
 }
 
 export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
+export interface ActiveStation { stationId: string; state: OsceState }
 
 export interface AppCtx {
   data: Data | null
@@ -61,6 +63,10 @@ export interface AppCtx {
   setupPreset: Scope | null
   setSetupPreset: (s: Scope | null) => void
   store: Store
+  activeStation: ActiveStation | null
+  setActiveStation: (s: ActiveStation | null) => void
+  openStation: string | null
+  setOpenStation: (id: string | null) => void
 }
 
 export const Ctx = createContext<AppCtx>(null as unknown as AppCtx)
@@ -115,6 +121,8 @@ export function useAppState(deps: Deps): AppCtx {
   const [session, setSession] = useState<ActiveSession | null>(null)
   const [review, setReview] = useState<ActiveSession | null>(null)
   const [setupPreset, setSetupPreset] = useState<Scope | null>(null)
+  const [activeStation, setActiveStationRaw] = useState<ActiveStation | null>(null)
+  const [openStation, setOpenStation] = useState<string | null>(null)
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
@@ -173,7 +181,15 @@ export function useAppState(deps: Deps): AppCtx {
     await refresh()
   }, [refresh])
 
+  const setActiveStation = useCallback((s: ActiveStation | null) => {
+    setActiveStationRaw(s)
+    void deps.store.setActiveStation(s)
+  }, [deps.store])
+
   useEffect(() => {
+    void deps.store.getActiveStation().then((saved: any) => {
+      if (saved?.stationId && saved?.state) setActiveStationRaw(saved)
+    })
     void deps.store.getActiveSession().then((saved: any) => {
       if (saved?.cfg && saved?.state) setSession({ ...saved, cfg: { ...saved.cfg, dueIds: new Set(saved.cfg.dueIds ?? []) } })
     })
@@ -194,7 +210,8 @@ export function useAppState(deps: Deps): AppCtx {
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
+      activeStation, setActiveStation, openStation, setOpenStation,
     }),
-    [data, route, syncing, session, review, setupPreset],
+    [data, route, syncing, session, review, setupPreset, activeStation, openStation],
   )
 }
