@@ -17,6 +17,7 @@ test('progress shows the current week range and goal vs done', async () => {
   expect(await screen.findByText('Dec 7 – Dec 13')).toBeTruthy()
   expect(screen.getByText(/lock-in days kept/i)).toBeTruthy()
   expect(screen.getByText('0/1')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /Anatomy & Histology/ }))
   expect(screen.getAllByText(bank[0].topic).length).toBeGreaterThan(0)
 })
 
@@ -48,7 +49,7 @@ test('weak spots can be copied for Claude', async () => {
   })
   await screen.findByText(/what kind of day/i)
   tab(/^progress$/i)
-  expect(await screen.findByText(/upper limb nerves/i, { selector: '.weaklist li' })).toBeTruthy()
+  expect(await screen.findByText(/upper limb nerves/i, { selector: '.weaklist li strong' })).toBeTruthy()
   expect(screen.getByRole('button', { name: /copy weak spots for claude/i })).toBeTruthy()
 })
 

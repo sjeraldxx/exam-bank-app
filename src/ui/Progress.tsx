@@ -6,6 +6,8 @@ import { osceSummary, redoList } from '../stats/osce'
 import { WARDS } from '../domain/types'
 import { WARD_LABEL } from './osceLabels'
 import { useApp } from './state'
+import { Icon } from './Icon'
+import { streak } from '../personal/streak'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -34,6 +36,8 @@ export function Progress() {
   const [anchor, setAnchor] = useState(d.today)
   const [groupBy, setGroupBy] = useState<'subject' | 'course'>('subject')
   const [copied, setCopied] = useState('')
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const st = streak(d.events, d.today)
   const s = summarize(d.events, period, anchor, d.bank)
 
   // Bars: days for week/month, months for year.
@@ -88,14 +92,13 @@ export function Progress() {
         <button class="ghost small" aria-label="Later" disabled={s.to >= d.today} onClick={() => setAnchor(shift(period, anchor, 1))}>›</button>
       </div>
 
-      <div class="stats">
+      <div class="stats four">
         <div class="stat"><b>{s.questions}</b><span>questions answered</span></div>
         <div class="stat"><b>{s.questions ? `${Math.round(s.accuracy * 100)}%` : '—'}</b><span>accuracy</span></div>
         <div class="stat"><b>{s.lockinKept}/{s.lockinDays}</b><span>lock-in days kept</span></div>
-        <div class="stat"><b>{s.goalTotal || '—'}</b><span>questions promised on lock-in days</span></div>
-        <div class="stat"><b>{s.fixedFinished}</b><span>fixed sets finished{s.fixedAbandoned ? `, ${s.fixedAbandoned} abandoned` : ''}</span></div>
-        <div class="stat"><b>{s.reviewsCleared}</b><span>due reviews cleared</span></div>
+        <div class="stat streak-tile"><b><Icon name="flame" size={20} />{st}</b><span>day streak</span></div>
       </div>
+      <p class="muted stats-extra">{s.reviewsCleared} due reviews cleared · {s.fixedFinished} fixed set{s.fixedFinished === 1 ? '' : 's'} finished{s.fixedAbandoned ? `, ${s.fixedAbandoned} abandoned` : ''}{s.goalTotal ? ` · ${s.goalTotal} questions promised on lock-in days` : ''}</p>
 
       <div class="days" aria-label="Questions answered per day against your goal">
         {bars.map((b) => (
@@ -107,13 +110,19 @@ export function Progress() {
       </div>
       <p class="legend"><span>Bars: questions answered</span><span>Dashed line: your goal</span><span>Red: lock-in goal missed</span></p>
 
-      <h3>Weak spots</h3>
+      <section aria-labelledby="weak-h" class="card">
+      <h3 id="weak-h">Weak spots</h3>
       {weak.length === 0 && d.pairs.length === 0 ? (
         <p class="muted">Nothing flagged yet. Topics you keep missing show up here.</p>
       ) : (
         <>
           <ul class="weaklist">
-            {weak.map(([t, i]) => <li key={t}>{t} <span class="muted">({Math.round(i.recentAcc * 100)}% recently)</span></li>)}
+            {[...weak].sort((a, b) => a[1].recentAcc - b[1].recentAcc).slice(0, 5).map(([t, i]) => (
+              <li key={t}>
+                <span><strong>{t}</strong><small class="muted">{Math.round(i.recentAcc * 100)}% recently</small></span>
+                <button class="btn ghost small" aria-label={`Practice ${t}`} onClick={() => { setSetupPreset({ kind: 'filter', topics: [t] }); go('setup') }}>Practice</button>
+              </li>
+            ))}
           </ul>
           {d.pairs.length > 0 && (
             <>
@@ -128,12 +137,13 @@ export function Progress() {
           {copied && <p class="muted" style={{ whiteSpace: 'pre-wrap' }}>{copied}</p>}
         </>
       )}
+      </section>
 
       {d.stations.length > 0 && (() => {
         const sum = osceSummary(d.stations, d.events)
         const redo = redoList(d.stations, d.events, now())
         return (
-          <section aria-labelledby="osce-h" class="osce-progress">
+          <section aria-labelledby="osce-h" class="osce-progress card">
             <h3 id="osce-h">OSCE</h3>
             <ul class="cov">
               {WARDS.filter((w) => sum.get(w)!.total > 0).map((w) => {
@@ -160,26 +170,40 @@ export function Progress() {
         )
       })()}
 
-      <h3>Coverage</h3>
+      <section aria-labelledby="cov-h" class="coverage">
+      <h3 id="cov-h">Coverage</h3>
       <p class="muted">{counts.mastered} mastered, {counts.in_progress} in progress, {counts.weak} weak, {counts.not_started} not started</p>
-      <div class="seg tabs">
+      <div class="seg wide"><div class="seg-track">
         <label class={groupBy === 'subject' ? 'on' : ''}><input type="radio" name="group" checked={groupBy === 'subject'} onChange={() => setGroupBy('subject')} />By PLE subject</label>
         <label class={groupBy === 'course' ? 'on' : ''}><input type="radio" name="group" checked={groupBy === 'course'} onChange={() => setGroupBy('course')} />By course</label>
-      </div>
-      <ul class="cov">
-        {orderedGroups.map((g) => (
-          <li key={g}>
-            <h4>{g}</h4>
-            <ul class="topics">
-              {groups.get(g)!.map(([t, info]) => (
-                <li key={t} class={`topic ${info.status}`} title={STATUS_LABEL[info.status]}>
-                  {t}<small>{STATUS_LABEL[info.status]}, {info.answered}/{info.total}</small>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+      </div></div>
+      <ul class="cov-rows card">
+        {orderedGroups.map((g) => {
+          const list = groups.get(g)!
+          const c = { mastered: 0, in_progress: 0, weak: 0, not_started: 0 }
+          for (const [, i] of list) c[i.status]++
+          const isOpen = open.has(g)
+          return (
+            <li key={g}>
+              <button class="cov-row" aria-expanded={isOpen} onClick={() => { const n = new Set(open); isOpen ? n.delete(g) : n.add(g); setOpen(n) }}>
+                <span class="cov-name"><strong>{g}</strong><small>{c.mastered} mastered · {c.in_progress} in progress · {c.weak} weak · {c.not_started} new</small></span>
+                <Icon name={isOpen ? 'chevronDown' : 'chevron'} size={18} />
+                <span class="stack" aria-hidden="true">
+                  {(['mastered', 'in_progress', 'weak', 'not_started'] as const).map((k) => c[k] > 0 && <i key={k} class={k} style={{ flex: c[k] }} />)}
+                </span>
+              </button>
+              {isOpen && (
+                <ul class="cov-topics">
+                  {list.map(([t, info]) => (
+                    <li key={t}><span class={`dot ${info.status}`} aria-hidden="true" />{t}<small>{STATUS_LABEL[info.status]}, {info.answered}/{info.total}</small></li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          )
+        })}
       </ul>
+      </section>
     </section>
   )
 }

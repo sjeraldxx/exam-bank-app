@@ -26,7 +26,7 @@ export function Setup() {
   const [kind, setKind] = useState<ScopeKind>(setupPreset?.kind ?? 'random')
   const [subjects, setSubjects] = useState<SubjectCode[]>([])
   const [courses, setCourses] = useState<string[]>([])
-  const [topics, setTopics] = useState<string[]>([])
+  const [topics, setTopics] = useState<string[]>(setupPreset?.kind === 'filter' ? setupPreset.topics ?? [] : [])
   const [bloom, setBloom] = useState<'any' | 'lower' | 'higher'>('any')
   const [qtypes, setQtypes] = useState<('image' | 'case')[]>([])
   const [count, setCount] = useState(d.settings.defaultSessionSize ?? 20)
@@ -93,7 +93,7 @@ export function Setup() {
             ))}
           </fieldset>
           {visibleTopics.length > 0 && (
-            <details class="picker">
+            <details class="picker" open={topics.length > 0}>
               <summary>Topics{topics.length ? ` (${topics.length} chosen)` : ''}</summary>
               <fieldset class="chips">
                 <legend class="sr">Topics</legend>
