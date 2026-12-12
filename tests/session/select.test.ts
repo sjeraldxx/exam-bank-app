@@ -104,3 +104,32 @@ test('a missing image in one step skips the whole case, including the case text 
   const set2 = [q({ case: 'CIMG', type: 'case_q', row: 2 })]
   expect(selectQuestions([...set2, plain], { kind: 'random' }, 5, { ...ctx(), hasMedia: () => false, caseMedia: (id) => (id === 'CIMG' ? ['media/im/x.jpg'] : []) })).toEqual([plain])
 })
+
+import { continueQuestions } from '../../src/session/select'
+
+test('continue: due first, then weak topics, then the rest', () => {
+  const due = [q(), q(), q()]
+  const weak = Array.from({ length: 4 }, () => q({ topic: 'Renal' }))
+  const others = Array.from({ length: 30 }, () => q({ topic: 'Other' }))
+  const events = due.map((d) => att(d.id, '2026-12-01T00:00:00Z', false))
+  const out = continueQuestions([...others, ...weak, ...due], 20, ctx(events, ['Renal']))
+  expect(out).toHaveLength(20)
+  expect(new Set(out.map((x) => x.id)).size).toBe(20)
+  expect(new Set(out.slice(0, 3).map((x) => x.id))).toEqual(new Set(due.map((x) => x.id)))
+  expect(out.slice(3, 7).every((x) => x.topic === 'Renal')).toBe(true)
+})
+
+test('continue: nothing due or weak still fills from the bank', () => {
+  const bank = Array.from({ length: 12 }, () => q())
+  expect(continueQuestions(bank, 20, ctx())).toHaveLength(12)
+})
+
+test('continue: never splits a case set', () => {
+  const singles = Array.from({ length: 18 }, () => q())
+  const cs = Array.from({ length: 4 }, (_, i) => q({ case: 'c1', row: i }))
+  const out = continueQuestions([...singles, ...cs], 20, { ...ctx(), rand: () => 0.999 })
+  const inCase = out.filter((x) => x.case === 'c1').length
+  expect([0, 4]).toContain(inCase)
+})
+
+test('continue: empty bank', () => expect(continueQuestions([], 20, ctx())).toEqual([]))

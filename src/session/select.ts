@@ -99,3 +99,18 @@ export function displayOrder(q: Question, rand: () => number): Letter[] {
   const present = LETTERS.filter((l) => q.options[l])
   return q.shuffle ? shuffled(present, rand) : present
 }
+
+/** "Continue studying": due reviews, then weak-topic questions, then everything else (unseen first). Case sets stay whole. */
+export function continueQuestions(bank: Question[], count: number, ctx: SelectCtx): Question[] {
+  const out: Question[] = []
+  const taken = new Set<string>()
+  for (const scope of [{ kind: 'due' }, { kind: 'weak' }, { kind: 'random' }] as Scope[]) {
+    const left = count - out.length
+    if (left <= 0) break
+    const pool = bank.filter((q) => !taken.has(q.id))
+    for (const q of selectQuestions(pool, scope, left, ctx)) {
+      if (!taken.has(q.id)) { taken.add(q.id); out.push(q) }
+    }
+  }
+  return out
+}
