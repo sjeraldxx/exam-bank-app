@@ -11,6 +11,7 @@ import { Settings } from './ui/Settings'
 import { OscePicker } from './ui/OscePicker'
 import { OsceStation } from './ui/OsceStation'
 import { Welcome } from './ui/Welcome'
+import { RAIL_QUERY, useMedia } from './ui/useMedia'
 import { useEffect, useState } from 'preact/hooks'
 
 const TABS: { route: Route; label: string; icon: IconName }[] = [
@@ -23,22 +24,28 @@ const TABS: { route: Route; label: string; icon: IconName }[] = [
 function Shell({ deps }: { deps: Deps }) {
   const app = useAppState(deps)
   const { route, data, go, session } = app
+  const rail = useMedia(RAIL_QUERY)
   const inSession = route === 'quiz' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
+  const pills = (
+    <>
+          {data && route !== 'settings' && !data.settings.token && (
+        <button class="sync-pill" onClick={() => go('settings')}><Icon name="sync" size={16} />Not synced: add token</button>
+      )}
+      {data?.settings.token && route !== 'settings' && data.settings.lastSyncError && (
+        <button class="sync-pill warn" onClick={() => go('settings')}><Icon name="sync" size={16} />Not synced — tap to fix</button>
+      )}
+      {data?.settings.token && !data.settings.lastSyncError && route === 'home' && (
+        <span class={app.syncing ? 'sync-pill quiet spin' : 'sync-pill quiet'}><Icon name="sync" size={16} />{app.syncing ? 'Syncing…' : 'Synced'}</span>
+      )}
+    </>
+  )
   const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
   return (
     <Ctx.Provider value={app}>
       <div class="app">
         <header class="topbar">
           <h1 class="brand">Exam Bank</h1>
-          {data && route !== 'settings' && !data.settings.token && (
-            <button class="sync-pill" onClick={() => go('settings')}><Icon name="sync" size={16} />Not synced: add token</button>
-          )}
-          {data?.settings.token && route !== 'settings' && data.settings.lastSyncError && (
-            <button class="sync-pill warn" onClick={() => go('settings')}><Icon name="sync" size={16} />Not synced — tap to fix</button>
-          )}
-          {data?.settings.token && !data.settings.lastSyncError && route === 'home' && (
-            <span class={app.syncing ? 'sync-pill quiet spin' : 'sync-pill quiet'}><Icon name="sync" size={16} />{app.syncing ? 'Syncing…' : 'Synced'}</span>
-          )}
+          {!rail && pills}
         </header>
         <main class="page">
           {!data ? <p class="muted">Opening your bank…</p> : !data.settings.welcomed && !data.name ? <Welcome /> : (
@@ -59,11 +66,12 @@ function Shell({ deps }: { deps: Deps }) {
         {!inSession && !(data && !data.settings.welcomed && !data.name) && (
           <nav class="tabbar" aria-label="Sections">
             {TABS.map((t) => (
-              <button key={t.route} class={tabRoute === t.route ? 'tab on' : 'tab'} aria-current={tabRoute === t.route ? 'page' : undefined} onClick={() => go(t.route)}>
+              <button key={t.route} aria-label={t.label} class={tabRoute === t.route ? 'tab on' : 'tab'} aria-current={tabRoute === t.route ? 'page' : undefined} onClick={() => go(t.route)}>
                 <Icon name={t.icon} size={22} />
                 <span>{t.label}</span>
               </button>
             ))}
+            {rail && <div class="rail-foot">{pills}</div>}
           </nav>
         )}
       </div>
