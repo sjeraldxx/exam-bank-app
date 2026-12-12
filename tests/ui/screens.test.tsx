@@ -1,0 +1,53 @@
+import { fireEvent, screen, within } from '@testing-library/preact'
+import { expect, test } from 'vitest'
+import { renderApp } from '../helpers/ui'
+import { fx } from '../helpers/fx'
+import { att } from '../helpers/make'
+
+const tab = (name: RegExp) => fireEvent.click(within(screen.getByRole('navigation', { name: /sections/i })).getByRole('button', { name }))
+
+test('progress shows the current week range and goal vs done', async () => {
+  const { bank } = await renderApp({
+    events: [
+      { kind: 'checkin', id: 'c1', at: new Date(2026, 11, 8, 7).toISOString(), device: 'p', date: '2026-12-08', dayType: 'lockin', goal: { kind: 'count', n: 2 } },
+    ],
+  })
+  await screen.findByText(/what kind of day/i)
+  tab(/^progress$/i)
+  expect(await screen.findByText('Dec 7 – Dec 13')).toBeTruthy()
+  expect(screen.getByText(/lock-in days kept/i)).toBeTruthy()
+  expect(screen.getByText('0/1')).toBeTruthy()
+  expect(screen.getAllByText(bank[0].topic).length).toBeGreaterThan(0)
+})
+
+test('importing a plexus csv asks for a subject and previews 3 items with no errors', async () => {
+  await renderApp({ withBank: false })
+  await screen.findByText(/your bank is empty/i)
+  tab(/^add questions$/i)
+  const input = screen.getByLabelText(/choose a file/i) as HTMLInputElement
+  const file = new File([fx('plexus.csv')], 'sample-week.csv', { type: 'text/csv' })
+  Object.defineProperty(input, 'files', { value: [file] })
+  fireEvent.change(input)
+  expect(await screen.findByText(/old plexus format/i)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText(/^subject$/i), { target: { value: 'ANAT' } })
+  expect(await screen.findByText('3 questions ready, 0 problems')).toBeTruthy()
+})
+
+test('settings without a token tells you how to connect', async () => {
+  await renderApp()
+  await screen.findByText(/what kind of day/i)
+  tab(/^settings$/i)
+  expect(await screen.findByText('Not synced — add your GitHub token')).toBeTruthy()
+  expect(screen.getByLabelText(/github token/i)).toBeTruthy()
+  expect(screen.getByLabelText(/device name/i)).toHaveProperty('value', 'phone')
+})
+
+test('weak spots can be copied for Claude', async () => {
+  await renderApp({
+    eventsFor: (bank) => [0, 1, 2].map((i) => att(bank[0].id, new Date(2026, 11, 10, 9 + i).toISOString(), false)),
+  })
+  await screen.findByText(/what kind of day/i)
+  tab(/^progress$/i)
+  expect(await screen.findByText(/upper limb nerves/i, { selector: '.weaklist li' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /copy weak spots for claude/i })).toBeTruthy()
+})

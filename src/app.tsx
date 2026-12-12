@@ -26,10 +26,10 @@ function Shell({ deps }: { deps: Deps }) {
       <div class="app">
         <header class="topbar">
           <h1>Exam Bank</h1>
-          {data && !data.settings.token && (
+          {data && route !== 'settings' && !data.settings.token && (
             <button class="sync-hint" onClick={() => go('settings')}>Not synced — add your GitHub token</button>
           )}
-          {data?.settings.token && data.settings.lastSyncError && (
+          {data?.settings.token && route !== 'settings' && data.settings.lastSyncError && (
             <button class="sync-hint warn" onClick={() => go('settings')}>Not synced — tap to fix</button>
           )}
         </header>
