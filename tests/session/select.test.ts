@@ -45,3 +45,49 @@ test('displayOrder respects shuffle flag', () => {
   const five = displayOrder(q({ options: { A: '1', B: '2', C: '3', D: '4', E: '5' } }), seq(9))
   expect([...five].sort()).toEqual(['A', 'B', 'C', 'D', 'E'])
 })
+
+const caseSet = (id: string, n: number) => Array.from({ length: n }, (_, i) => q({ case: id, type: 'case_q', stem: `${id} step ${i + 1}` }))
+
+test('case set is delivered whole and in file order', () => {
+  const set = caseSet('C1', 3)
+  const r = selectQuestions(set, { kind: 'random' }, 2, ctx())
+  expect(r.map((x) => x.stem)).toEqual(['C1 step 1', 'C1 step 2', 'C1 step 3'])
+})
+
+test('case set is never split by the requested count', () => {
+  const set = caseSet('C2', 3)
+  const singles = [q(), q(), q(), q()]
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const r = selectQuestions([...singles.slice(0, 2), ...set, ...singles.slice(2)], { kind: 'random' }, 4, { ...ctx(), rand: seq(seed) })
+    const idx = r.map((x) => set.indexOf(x)).filter((i) => i >= 0)
+    expect(idx).toEqual([0, 1, 2])
+    const first = r.indexOf(set[0])
+    expect(r.slice(first, first + 3)).toEqual(set)
+    expect(r.length).toBeGreaterThanOrEqual(4)
+  }
+})
+
+test('a filter hitting one case question brings the whole case', () => {
+  const set = caseSet('C3', 3).map((x, i) => ({ ...x, topic: i === 1 ? 'Target' : 'Other' }))
+  expect(selectQuestions(set, { kind: 'filter', topics: ['Target'] }, 10, ctx())).toHaveLength(3)
+})
+
+test('skips questions whose media is missing', () => {
+  const img = q({ type: 'image_mcq', media: ['media/im/x.jpg'] })
+  const plain = q()
+  const r = selectQuestions([img, plain], { kind: 'random' }, 10, { ...ctx(), hasMedia: () => false })
+  expect(r).toEqual([plain])
+})
+
+test('question type filter: images and cases', () => {
+  const img = q({ type: 'image_mcq', media: ['media/im/x.jpg'] })
+  const set = caseSet('C4', 2)
+  const bank = [img, q(), ...set]
+  expect(selectQuestions(bank, { kind: 'filter', qtypes: ['image'] }, 10, ctx())).toEqual([img])
+  expect(selectQuestions(bank, { kind: 'filter', qtypes: ['case'] }, 10, ctx())).toEqual(set)
+})
+
+test('orphan case id still plays', () => {
+  const set = caseSet('NO-TEXT', 2)
+  expect(selectQuestions(set, { kind: 'random' }, 5, ctx())).toEqual(set)
+})

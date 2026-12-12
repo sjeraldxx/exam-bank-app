@@ -4,9 +4,16 @@ import type { CardState } from '../srs/scheduler'
 
 export type Scope =
   | { kind: 'due' } | { kind: 'weak' } | { kind: 'random' } | { kind: 'unverified' }
-  | { kind: 'filter'; subjects?: SubjectCode[]; courses?: string[]; topics?: string[]; bloom?: 'lower' | 'higher' }
+  | { kind: 'filter'; subjects?: SubjectCode[]; courses?: string[]; topics?: string[]; bloom?: 'lower' | 'higher'; qtypes?: ('image' | 'case')[] }
 
-export interface SelectCtx { schedule: Map<string, CardState>; weakTopics: Set<string>; now: Date; rand: () => number }
+export interface SelectCtx {
+  schedule: Map<string, CardState>
+  weakTopics: Set<string>
+  now: Date
+  rand: () => number
+  /** Whether an image is available on this device; questions with missing images are skipped. */
+  hasMedia?: (path: string) => boolean
+}
 
 export function shuffled<T>(xs: T[], rand: () => number): T[] {
   const a = [...xs]
@@ -32,26 +39,52 @@ function inScope(q: Question, scope: Scope, ctx: SelectCtx): boolean {
       if (scope.topics?.length && !scope.topics.includes(q.topic)) return false
       if (scope.bloom === 'lower' && !BLOOM_LOWER.includes(q.bloom)) return false
       if (scope.bloom === 'higher' && BLOOM_LOWER.includes(q.bloom)) return false
+      if (scope.qtypes?.length) {
+        const isImage = q.type === 'image_mcq' || q.media.length > 0
+        const ok = (scope.qtypes.includes('image') && isImage) || (scope.qtypes.includes('case') && !!q.case)
+        if (!ok) return false
+      }
       return true
     }
   }
 }
 
 export function selectQuestions(bank: Question[], scope: Scope, count: number, ctx: SelectCtx): Question[] {
-  const pool = bank.filter((q) => inScope(q, scope, ctx))
-  const now = ctx.now.getTime()
-  const overdue: Question[] = []
-  const unseen: Question[] = []
-  const rest: Question[] = []
-  for (const q of pool) {
-    const s = ctx.schedule.get(q.id)
-    if (!s) unseen.push(q)
-    else if (s.due.getTime() <= now) overdue.push(q)
-    else rest.push(q)
+  const mediaOk = (q: Question) => !ctx.hasMedia || q.media.every((m) => ctx.hasMedia!(m))
+  // A case set is one unit: all its (available) questions, in file order.
+  const units: Question[][] = []
+  const caseUnits = new Map<string, Question[]>()
+  for (const q of bank) {
+    if (!mediaOk(q)) continue
+    if (!q.case) units.push([q])
+    else if (caseUnits.has(q.case)) caseUnits.get(q.case)!.push(q)
+    else {
+      const u = [q]
+      caseUnits.set(q.case, u)
+      units.push(u)
+    }
   }
-  overdue.sort((a, b) => ctx.schedule.get(a.id)!.due.getTime() - ctx.schedule.get(b.id)!.due.getTime())
-  const ordered = [...overdue, ...shuffled(unseen, ctx.rand), ...shuffled(rest, ctx.rand)]
-  return ordered.slice(0, Math.max(0, Math.min(count, ordered.length)))
+  const picked = units.filter((u) => u.some((q) => inScope(q, scope, ctx)))
+  const now = ctx.now.getTime()
+  const due = (q: Question) => ctx.schedule.get(q.id)?.due.getTime()
+  const overdue: { u: Question[]; at: number }[] = []
+  const unseen: Question[][] = []
+  const rest: Question[][] = []
+  for (const u of picked) {
+    const dues = u.map(due).filter((d): d is number => d !== undefined)
+    const over = dues.filter((d) => d <= now)
+    if (over.length) overdue.push({ u, at: Math.min(...over) })
+    else if (dues.length < u.length) unseen.push(u)
+    else rest.push(u)
+  }
+  overdue.sort((a, b) => a.at - b.at)
+  const ordered = [...overdue.map((x) => x.u), ...shuffled(unseen, ctx.rand), ...shuffled(rest, ctx.rand)]
+  const out: Question[] = []
+  for (const u of ordered) {
+    if (out.length >= count) break
+    out.push(...u) // a case set may run past the count; it is never split
+  }
+  return out
 }
 
 export function displayOrder(q: Question, rand: () => number): Letter[] {
