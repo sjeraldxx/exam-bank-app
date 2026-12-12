@@ -15,7 +15,7 @@ export async function renderApp(opts: { events?: Event[]; eventsFor?: (bank: any
   if (opts.seed) await opts.seed(store)
   if (opts.events) await store.addEvents(opts.events, false)
   if (opts.eventsFor) await store.addEvents(opts.eventsFor(bank), false)
-  await store.setSettings({ device: opts.device ?? 'phone', ...(opts.settings ?? {}) })
+  await store.setSettings({ device: opts.device ?? 'phone', welcomed: true, ...(opts.settings ?? {}) })
   const now = () => new Date(2026, 11, 12, 9, 0)
   const utils = render(<App deps={{ store, now, rand: seq(7), makeGitHub: () => null, initialRoute: opts.initialRoute }} />)
   return { ...utils, store, bank }

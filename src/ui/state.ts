@@ -4,6 +4,7 @@ import { localDate } from '../domain/config'
 import type { Case, Credit } from '../csv/cases'
 import type { CheckinEvent, Event, Question, Station } from '../domain/types'
 import { verifiedOverlay } from '../events/log'
+import { currentName } from '../personal/profile'
 import type { Scope } from '../session/select'
 import type { SessionConfig, SessionState } from '../session/engine'
 import type { OsceState } from '../osce/engine'
@@ -39,6 +40,8 @@ export interface Data {
   /** Image paths stored on this device. */
   media: Set<string>
   stations: Station[]
+  /** The owner's name, from the synced profile events. */
+  name?: string
 }
 
 export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
@@ -108,6 +111,7 @@ function derive(bank: Question[], events: Event[], settings: Settings, now: Date
     credits: extra.credits,
     media: extra.media,
     stations: extra.stations,
+    name: currentName(events),
   }
 }
 

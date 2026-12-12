@@ -51,7 +51,8 @@ export type SessionEvent = {
 }
 export type VerifyEvent = { kind: 'verify'; id: string; at: string; device: string; qid: string; verified: boolean }
 export type FlagEvent = { kind: 'flag'; id: string; at: string; device: string; qid: string; note: string }
-export type Event = AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent
+export type ProfileEvent = { kind: 'profile'; id: string; at: string; device: string; name: string }
+export type Event = AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent | ProfileEvent
 
 // ── OSCE (phase 3) ──────────────────────────────────────────────
 export type Ward = 'IM' | 'PEDIA' | 'OB' | 'SURG' | 'FCM' | 'PSYCH'

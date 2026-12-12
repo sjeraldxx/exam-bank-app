@@ -5,6 +5,7 @@ import { newId } from '../events/log'
 import { goalKept } from '../stats/summary'
 import { redoList } from '../stats/osce'
 import { useApp } from './state'
+import { greeting } from '../personal/greeting'
 
 export function goalText(goal?: Goal): string {
   if (!goal) return 'No goal set'
@@ -117,6 +118,7 @@ export function Home() {
 
   return (
     <>
+      <p class="hello">{greeting(d.name, now())}</p>
       {!c ? <CheckIn /> : (
         <section class={`today ${c.dayType}`} aria-label="Today">
           <p class="daytype">{c.dayType === 'lockin' ? 'Lock-in day' : 'Light day'}</p>

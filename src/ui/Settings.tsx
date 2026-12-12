@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { serializeBank } from '../csv/bank'
-import { toJsonl } from '../events/log'
+import { newId, toJsonl } from '../events/log'
 import { useApp } from './state'
 
 function download(name: string, text: string, type: string) {
@@ -12,13 +12,16 @@ function download(name: string, text: string, type: string) {
 }
 
 export function Settings() {
-  const { data, saveSettings, syncNow, syncing } = useApp()
+  const { data, saveSettings, syncNow, syncing, record, now } = useApp()
   const s = data!.settings
   const [token, setToken] = useState(s.token ?? '')
   const [device, setDevice] = useState(s.device)
   const [owner, setOwner] = useState(s.owner)
   const [repo, setRepo] = useState(s.repo)
   const [seconds, setSeconds] = useState(s.examSeconds)
+  const [name, setName] = useState(data!.name ?? '')
+  const [size, setSize] = useState(s.defaultSessionSize ?? 20)
+  const [studyMsg, setStudyMsg] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
   const save = async () => {
@@ -26,6 +29,13 @@ export function Settings() {
     setMsg('Saved. Syncing…')
     const err = await syncNow()
     setMsg(err ?? 'Saved and synced.')
+  }
+  const saveStudy = async () => {
+    if (name.trim() !== (data!.name ?? '')) {
+      await record([{ kind: 'profile', id: newId(), at: now().toISOString(), device: s.device, name: name.trim() }])
+    }
+    await saveSettings({ examSeconds: Math.max(10, seconds), defaultSessionSize: Math.min(100, Math.max(5, size)) })
+    setStudyMsg('Saved.')
   }
   const doSync = async () => {
     setMsg('Syncing…')
@@ -35,7 +45,26 @@ export function Settings() {
   const appUrl = typeof location !== 'undefined' ? location.origin + location.pathname : 'https://sjeraldxx.github.io/exam-bank-app/'
   return (
     <section class="settings">
-      <h2>Settings</h2>
+      <div class="card">
+        <h3>You & study</h3>
+        <label class="field">
+          Your name
+          <input value={name} maxLength={40} autocomplete="given-name" placeholder="Used to greet you" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+        </label>
+        <label class="field">
+          Questions per session
+          <input type="number" inputMode="numeric" min={5} max={100} value={size} onInput={(e) => setSize(Number((e.target as HTMLInputElement).value) || 20)} />
+        </label>
+        <label class="field">
+          Exam mode: seconds per question
+          <input type="number" inputMode="numeric" min={10} max={600} value={seconds} onInput={(e) => setSeconds(Number((e.target as HTMLInputElement).value) || 60)} />
+        </label>
+        <div class="row">
+          <button class="btn primary" onClick={() => void saveStudy()}>Save study settings</button>
+          {studyMsg && <span class="muted">{studyMsg}</span>}
+        </div>
+      </div>
+
       <div class="card">
         <h3>Sync</h3>
         <p class={!s.token || s.lastSyncError ? 'notice' : 'muted'}>
@@ -75,15 +104,6 @@ export function Settings() {
           <button class="ghost" disabled={syncing || !s.token} onClick={() => void doSync()}>{syncing ? 'Syncing…' : 'Sync now'}</button>
         </div>
         {msg && <p class="muted">{msg}</p>}
-      </div>
-
-      <div class="card">
-        <h3>Exam mode</h3>
-        <label class="field">
-          Seconds per question
-          <input type="number" inputMode="numeric" min={10} max={600} value={seconds} onInput={(e) => setSeconds(Number((e.target as HTMLInputElement).value) || 60)} />
-        </label>
-        <button class="ghost" onClick={() => void save()}>Save</button>
       </div>
 
       <div class="card">

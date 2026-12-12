@@ -13,6 +13,9 @@ export interface Settings {
   lastSyncError?: string
   lastFullSync?: string
   fileProblems?: string[]
+  /** Welcome screen done (or skipped) on this device. */
+  welcomed?: boolean
+  defaultSessionSize?: number
 }
 export const DEFAULT_SETTINGS: Settings = { owner: 'sjeraldxx', repo: 'exam-bank-data', device: '', examSeconds: EXAM_SECONDS_DEFAULT }
 

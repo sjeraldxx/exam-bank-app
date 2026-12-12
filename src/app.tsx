@@ -9,6 +9,7 @@ import { Import } from './ui/Import'
 import { Settings } from './ui/Settings'
 import { OscePicker } from './ui/OscePicker'
 import { OsceStation } from './ui/OsceStation'
+import { Welcome } from './ui/Welcome'
 import { useEffect, useState } from 'preact/hooks'
 
 const TABS: { route: Route; label: string }[] = [
@@ -36,7 +37,7 @@ function Shell({ deps }: { deps: Deps }) {
           )}
         </header>
         <main class="page">
-          {!data ? <p class="muted">Opening your bank…</p> : (
+          {!data ? <p class="muted">Opening your bank…</p> : !data.settings.welcomed && !data.name ? <Welcome /> : (
             <>
               {route === 'home' && <Home />}
               {route === 'setup' && <Setup />}
