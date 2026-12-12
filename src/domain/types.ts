@@ -49,7 +49,7 @@ export type SessionEvent = {
 }
 export type VerifyEvent = { kind: 'verify'; id: string; at: string; device: string; qid: string; verified: boolean }
 export type FlagEvent = { kind: 'flag'; id: string; at: string; device: string; qid: string; note: string }
-export type Event = AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent
+export type Event = AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent
 
 // ── OSCE (phase 3) ──────────────────────────────────────────────
 export type Ward = 'IM' | 'PEDIA' | 'OB' | 'SURG' | 'FCM' | 'PSYCH'
@@ -89,4 +89,11 @@ export interface Station {
   sources: string
   verified: boolean
   file: string
+}
+
+export type ItemResult = 'auto' | 'self' | 'missed'
+export type OsceEvent = {
+  kind: 'osce'; id: string; at: string; device: string
+  stationId: string; ward: Ward; type: StationType; mode: 'app' | 'self' | 'claude'
+  items: Record<string, ItemResult>; score: number; criticalMissed: string[]; global: number; secondsUsed: number
 }
