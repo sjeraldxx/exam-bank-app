@@ -3,6 +3,7 @@ import { localDate } from '../domain/config'
 import type { Goal } from '../domain/types'
 import { newId } from '../events/log'
 import { goalKept } from '../stats/summary'
+import { redoList } from '../stats/osce'
 import { useApp } from './state'
 
 export function goalText(goal?: Goal): string {
@@ -89,7 +90,7 @@ function CheckIn() {
 }
 
 export function Home() {
-  const { data, go, setSetupPreset, session, activeStation, setOpenStation } = useApp()
+  const { data, go, setSetupPreset, session, activeStation, setOpenStation, now } = useApp()
   const d = data!
   const done = d.events.filter((e) => e.kind === 'attempt' && localDate(new Date(e.at)) === d.today).length
   const c = d.todayCheckin
@@ -146,7 +147,7 @@ export function Home() {
           <strong>Fix my weak spots</strong><span>{d.weakTopics.size ? [...d.weakTopics].slice(0, 3).join(', ') : 'No weak topics yet'}</span>
         </button>
         <button class="action" onClick={() => go('osce')}>
-          <strong>Practice an OSCE station</strong><span>{d.stations.length ? `${d.stations.length} stations across the wards` : 'Stations arrive when you sync'}</span>
+          <strong>Practice an OSCE station</strong><span>{(() => { const r = redoList(d.stations, d.events, now()).length; return r ? `${r} OSCE station${r === 1 ? '' : 's'} due for a redo` : d.stations.length ? `${d.stations.length} stations across the wards` : 'Stations arrive when you sync' })()}</span>
         </button>
         <button class="action main" onClick={() => start(null)}>
           <strong>Start a session</strong><span>{d.bank.length} questions in your bank</span>

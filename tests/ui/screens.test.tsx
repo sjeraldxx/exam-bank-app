@@ -69,3 +69,19 @@ test('problems found in a synced csv are shown in settings', async () => {
   tab(/^settings$/i)
   expect(await screen.findByText(/questions\/bad.csv row 2/)).toBeTruthy()
 })
+
+test('progress shows OSCE results per ward and stations due for a redo', async () => {
+  const { parseStation } = await import('../../src/osce/station')
+  const st = parseStation(fx('station-im.json'), 'osce/im/a.json').station!
+  await renderApp({
+    seed: async (store) => store.replaceStationFile(st.file, st),
+    events: [{ kind: 'osce', id: 'o1', at: new Date(2026, 11, 5, 9).toISOString(), device: 'p', stationId: st.id, ward: 'IM', type: 'history', mode: 'app', items: {}, score: 0.55, criticalMissed: ['ecg'], global: 2, secondsUsed: 400 } as any],
+  })
+  await screen.findByText(/what kind of day/i)
+  expect(screen.getByText(/1 OSCE station due for a redo/i)).toBeTruthy()
+  tab(/^progress$/i)
+  const sec = await screen.findByRole('region', { name: /osce/i })
+  expect(within(sec).getByText('Internal Medicine')).toBeTruthy()
+  expect(within(sec).getByText('1/1 done, average 55%, 1 critical miss')).toBeTruthy()
+  expect(within(sec).getByRole('button', { name: new RegExp(`redo ${st.title}`, 'i') })).toBeTruthy()
+})

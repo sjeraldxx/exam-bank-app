@@ -2,6 +2,9 @@ import { useState } from 'preact/hooks'
 import { addDays, parseLocalDate, SUBJECT_CODES, SUBJECTS } from '../domain/config'
 import { summarize, weakSpotExport, type Period } from '../stats/summary'
 import type { TopicInfo } from '../stats/coverage'
+import { osceSummary, redoList } from '../stats/osce'
+import { WARDS } from '../domain/types'
+import { WARD_LABEL } from './osceLabels'
 import { useApp } from './state'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -25,7 +28,7 @@ function shift(period: Period, anchor: string, dir: number): string {
 }
 
 export function Progress() {
-  const { data, setSetupPreset, go } = useApp()
+  const { data, setSetupPreset, go, setOpenStation, now } = useApp()
   const d = data!
   const [period, setPeriod] = useState<Period>('week')
   const [anchor, setAnchor] = useState(d.today)
@@ -125,6 +128,37 @@ export function Progress() {
           {copied && <p class="muted" style={{ whiteSpace: 'pre-wrap' }}>{copied}</p>}
         </>
       )}
+
+      {d.stations.length > 0 && (() => {
+        const sum = osceSummary(d.stations, d.events)
+        const redo = redoList(d.stations, d.events, now())
+        return (
+          <section aria-labelledby="osce-h" class="osce-progress">
+            <h3 id="osce-h">OSCE</h3>
+            <ul class="cov">
+              {WARDS.filter((w) => sum.get(w)!.total > 0).map((w) => {
+                const s = sum.get(w)!
+                return (
+                  <li key={w}>
+                    <h4>{WARD_LABEL[w]}</h4>
+                    <p class="muted" style={{ margin: 0 }}>{s.done ? `${s.done}/${s.total} done, average ${Math.round(s.avg * 100)}%, ${s.criticalMisses} critical miss${s.criticalMisses === 1 ? '' : 'es'}` : `0/${s.total} done`}</p>
+                  </li>
+                )
+              })}
+            </ul>
+            {redo.length > 0 && (
+              <>
+                <p><strong>Due for a redo</strong></p>
+                <div class="row" style={{ marginTop: 0 }}>
+                  {redo.map((st) => (
+                    <button key={st.id} class="ghost small" aria-label={`Redo ${st.title}`} onClick={() => { setOpenStation(st.id); go('osce-station') }}>{st.title}</button>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        )
+      })()}
 
       <h3>Coverage</h3>
       <p class="muted">{counts.mastered} mastered, {counts.in_progress} in progress, {counts.weak} weak, {counts.not_started} not started</p>
