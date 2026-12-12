@@ -101,8 +101,8 @@ function CheckIn() {
 
 function once(key: string): boolean {
   try {
-    if (sessionStorage.getItem(key)) return false
-    sessionStorage.setItem(key, '1')
+    if (localStorage.getItem(key)) return false
+    localStorage.setItem(key, '1')
   } catch { /* storage unavailable: show anyway */ }
   return true
 }
