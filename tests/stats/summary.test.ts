@@ -56,3 +56,11 @@ test('accuracy counts guessed answers as misses', () => {
   const evs: Event[] = [att('a', t(8), true, 'sure'), att('b', t(8), true, 'guessed')]
   expect(summarize(evs, 'week', '2026-12-08').accuracy).toBeCloseTo(0.5)
 })
+
+test('an OSCE goal is kept by finishing that many stations that day', () => {
+  const osce = (id: string, d: number): Event => ({ kind: 'osce', id, at: t(d), device: 'p', stationId: 's', ward: 'IM', type: 'history', mode: 'app', items: {}, score: 1, criticalMissed: [], global: 4, secondsUsed: 1 })
+  const evs: Event[] = [checkin(8, 'lockin', { kind: 'osce', n: 2 }), osce('o1', 8), osce('o2', 8), checkin(9, 'lockin', { kind: 'osce', n: 2 }), osce('o3', 9)]
+  const s = summarize(evs, 'week', '2026-12-08')
+  expect(s.days.find((d) => d.date === '2026-12-08')!.kept).toBe(true)
+  expect(s.days.find((d) => d.date === '2026-12-09')!.kept).toBe(false)
+})

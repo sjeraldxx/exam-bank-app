@@ -32,7 +32,7 @@ export interface Question {
 }
 
 export type Confidence = 'sure' | 'unsure' | 'guessed'
-export type Goal = { kind: 'count'; n: number } | { kind: 'topics'; topics: string[] } | { kind: 'clearDue' }
+export type Goal = { kind: 'count'; n: number } | { kind: 'topics'; topics: string[] } | { kind: 'clearDue' } | { kind: 'osce'; n: number }
 
 export type AttemptEvent = {
   kind: 'attempt'; id: string; at: string; device: string; sessionId: string; qid: string

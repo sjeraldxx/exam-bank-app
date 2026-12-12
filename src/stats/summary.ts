@@ -32,6 +32,7 @@ const endOfDay = (date: string) => {
 export function goalKept(goal: Goal, date: string, events: Event[], bank: Question[]): boolean {
   const upto = endOfDay(date).getTime()
   const attempts = events.filter((e) => e.kind === 'attempt' && new Date(e.at).getTime() <= upto)
+  if (goal.kind === 'osce') return events.filter((e) => e.kind === 'osce' && localDate(new Date(e.at)) === date).length >= goal.n
   if (goal.kind === 'count') return attempts.filter((e) => localDate(new Date(e.at)) === date).length >= goal.n
   if (goal.kind === 'topics') {
     const qs = bank.filter((q) => goal.topics.includes(q.topic))

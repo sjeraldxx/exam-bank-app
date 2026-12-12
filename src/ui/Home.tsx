@@ -9,6 +9,7 @@ export function goalText(goal?: Goal): string {
   if (!goal) return 'No goal set'
   if (goal.kind === 'count') return `Goal: ${goal.n} questions`
   if (goal.kind === 'topics') return `Goal: cover ${goal.topics.join(', ')}`
+  if (goal.kind === 'osce') return `Goal: ${goal.n} OSCE station${goal.n === 1 ? '' : 's'}`
   return 'Goal: clear every due review'
 }
 
@@ -18,6 +19,7 @@ function CheckIn() {
   const [kind, setKind] = useState<Goal['kind']>('count')
   const [n, setN] = useState(40)
   const [topics, setTopics] = useState<string[]>([])
+  const [stations, setStations] = useState(2)
   const allTopics = [...new Set(data!.bank.map((q) => q.topic))].sort()
 
   const save = (dayType: 'lockin' | 'light', goal?: Goal) =>
@@ -41,13 +43,13 @@ function CheckIn() {
     )
   }
 
-  const goal: Goal = kind === 'count' ? { kind, n } : kind === 'topics' ? { kind, topics } : { kind: 'clearDue' }
+  const goal: Goal = kind === 'count' ? { kind, n } : kind === 'topics' ? { kind, topics } : kind === 'osce' ? { kind, n: stations } : { kind: 'clearDue' }
   const valid = kind !== 'topics' || topics.length > 0
   return (
     <section class="checkin" aria-labelledby="goal-h">
       <h2 id="goal-h">Set today's goal</h2>
       <div class="seg" role="radiogroup" aria-label="Goal type">
-        {([['count', 'Number of questions'], ['topics', 'Cover topics'], ['clearDue', 'Clear due reviews']] as const).map(([k, label]) => (
+        {([['count', 'Number of questions'], ['topics', 'Cover topics'], ['clearDue', 'Clear due reviews'], ['osce', 'OSCE stations']] as const).map(([k, label]) => (
           <label key={k} class={kind === k ? 'on' : ''}>
             <input type="radio" name="goalkind" checked={kind === k} onChange={() => setKind(k)} />
             {label}
@@ -72,6 +74,12 @@ function CheckIn() {
         </fieldset>
       )}
       {kind === 'clearDue' && <p class="muted">{data!.due.length} reviews are due right now.</p>}
+      {kind === 'osce' && (
+        <label class="field">
+          How many OSCE stations?
+          <input type="number" inputMode="numeric" min={1} max={20} value={stations} onInput={(e) => setStations(Math.max(1, Number((e.target as HTMLInputElement).value) || 1))} />
+        </label>
+      )}
       <div class="row">
         <button class="ghost" onClick={() => setStep('choose')}>Back</button>
         <button class="primary" disabled={!valid} onClick={() => void save('lockin', goal)}>Set today's goal</button>
