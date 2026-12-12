@@ -153,3 +153,62 @@ test('a csv with a broken header keeps the previous copy on the device', async (
   expect(await store.getQuestions()).toHaveLength(3)
   expect((await store.getSettings()).fileProblems?.[0]).toContain('Missing column')
 })
+
+const v11 = () => fx('v11.csv')
+const credits = 'file,title,author,license,license_url,source_url,retrieved\nmedia/im/ecg-inferior-stemi.jpg,Inferior STEMI,Dr X,CC BY-SA 4.0,,https://commons.wikimedia.org/wiki/File:X.jpg,2026-12-12\n'
+
+test('pulls cases, credits, stations and only the images questions use', async () => {
+  const { store, gh, fake } = await setup({
+    'questions/clinical.csv': v11(),
+    'cases/im.csv': 'case,title,text,media\nCASE-acs-1,Chest pain,A 58-year-old vendor has chest pain.,\n',
+    'media/credits.csv': credits,
+    'media/im/ecg-inferior-stemi.jpg': 'JPEG-ECG',
+    'media/path/kidney.jpg': 'JPEG-K1',
+    'media/path/kidney-zoom.jpg': 'JPEG-K2',
+    'media/unused/x.jpg': 'JPEG-UNUSED',
+    'osce/im/im-chest-pain-01.json': fx('station-im.json'),
+  })
+  await sync(store, gh, new Date())
+  expect((await store.getCases()).map((c) => c.id)).toEqual(['CASE-acs-1'])
+  expect((await store.getCredits()).get('media/im/ecg-inferior-stemi.jpg')?.author).toBe('Dr X')
+  expect((await store.getStations()).map((s) => s.id)).toEqual(['im-chest-pain-01'])
+  expect([...(await store.mediaIndex()).keys()].sort()).toEqual(['media/im/ecg-inferior-stemi.jpg', 'media/path/kidney-zoom.jpg', 'media/path/kidney.jpg'])
+  expect(await (await store.getMedia('media/im/ecg-inferior-stemi.jpg'))!.text()).toBe('JPEG-ECG')
+  const rawGets = () => fake.calls.filter((c) => c.method === 'GET' && c.path.startsWith('media/') && c.path.endsWith('.jpg')).length
+  const before = rawGets()
+  await sync(store, gh, new Date())
+  expect(rawGets()).toBe(before) // unchanged images are not downloaded again
+})
+
+test('images no longer used are removed from the device', async () => {
+  const { store, gh, fake } = await setup({ 'questions/clinical.csv': v11(), 'media/im/ecg-inferior-stemi.jpg': 'J', 'media/path/kidney.jpg': 'K', 'media/path/kidney-zoom.jpg': 'Z' })
+  await sync(store, gh, new Date())
+  fake.files.delete('questions/clinical.csv')
+  fake.files.set('questions/plain.csv', { text: fx('valid.csv'), sha: 'p' })
+  await sync(store, gh, new Date())
+  expect([...(await store.mediaIndex()).keys()]).toEqual([])
+})
+
+test('a bad station or a missing image is reported, the rest still syncs', async () => {
+  const bad = JSON.parse(fx('station-im.json'))
+  bad.ward = 'ER'
+  const { store, gh } = await setup({
+    'questions/clinical.csv': v11(),
+    'media/im/ecg-inferior-stemi.jpg': 'J',
+    'osce/im/good.json': fx('station-im.json'),
+    'osce/im/bad.json': JSON.stringify({ ...bad, id: 'bad-1' }),
+  })
+  await sync(store, gh, new Date())
+  expect((await store.getStations()).map((s) => s.id)).toEqual(['im-chest-pain-01'])
+  const problems = (await store.getSettings()).fileProblems!.join('\n')
+  expect(problems).toMatch(/osce\/im\/bad\.json.*ward/)
+  expect(problems).toMatch(/media\/path\/kidney\.jpg/)
+})
+
+test('an image download failure does not fail the sync', async () => {
+  const { store, gh, fake } = await setup({ 'questions/clinical.csv': v11(), 'media/im/ecg-inferior-stemi.jpg': 'J', 'media/path/kidney.jpg': 'K', 'media/path/kidney-zoom.jpg': 'Z' })
+  fake.failures.push({ method: 'GET', path: 'media/path/kidney.jpg', status: 500, times: 99 })
+  await expect(sync(store, gh, new Date())).resolves.toBeTruthy()
+  expect((await store.getSettings()).fileProblems!.join('\n')).toMatch(/kidney\.jpg/)
+  expect((await store.mediaIndex()).has('media/im/ecg-inferior-stemi.jpg')).toBe(true)
+})

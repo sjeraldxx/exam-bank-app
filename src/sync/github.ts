@@ -70,6 +70,23 @@ export class GitHub {
     return Array.isArray(body) ? body.map((x: any) => ({ path: x.path, sha: x.sha, type: x.type === 'dir' ? 'dir' : 'file' })) : []
   }
 
+  /** Every file under a folder, recursively. */
+  async listTree(prefix: string): Promise<{ path: string; sha: string; type: 'file' | 'dir' }[]> {
+    const out: { path: string; sha: string; type: 'file' | 'dir' }[] = []
+    for (const entry of await this.list(prefix)) {
+      if (entry.type === 'dir') out.push(...(await this.listTree(entry.path)))
+      else out.push(entry)
+    }
+    return out
+  }
+
+  /** Raw bytes of a file (images). */
+  async getRaw(path: string): Promise<Blob> {
+    const res = await this.call(path, {}, 'application/vnd.github.raw+json')
+    if (!res.ok) throw new SyncError('unknown', `GitHub error ${res.status} reading ${path}`)
+    return res.blob()
+  }
+
   async get(path: string): Promise<{ text: string; sha: string } | null> {
     const res = await this.call(path)
     if (res.status === 404) return null

@@ -25,6 +25,8 @@ export function fakeGithub(initial: Record<string, string> = {}) {
     }
     if (method === 'GET') {
       const file = files.get(path)
+      const accept = String((init.headers as Record<string, string> | undefined)?.Accept ?? '')
+      if (file && accept.includes('raw')) return new Response(file.text, { status: 200 })
       if (file) return json(200, { type: 'file', path, sha: file.sha, encoding: 'base64', content: b64(file.text).replace(/(.{60})/g, '$1\n') })
       const kids = new Map<string, 'file' | 'dir'>()
       for (const p of files.keys()) if (p.startsWith(path + '/')) {

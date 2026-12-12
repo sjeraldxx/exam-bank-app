@@ -1,4 +1,6 @@
 import { parseBank, serializeBank, type ParseResult } from '../csv/bank'
+import { parseCases, parseCredits } from '../csv/cases'
+import { parseStation } from '../osce/station'
 import type { Event } from '../domain/types'
 import { eventFilePath, fromJsonl, mergeEvents, toJsonl } from '../events/log'
 import type { Store } from '../store/db'
@@ -71,6 +73,7 @@ async function pull(store: Store, gh: GitHub) {
       if (stale.startsWith('questions/') && !present.has(stale)) await store.replaceFile(stale, [])
     }
   }
+  await pullClinical(store, gh, problems)
   await store.setSettings({ fileProblems: problems })
 
   let pulledEvents = 0
@@ -85,6 +88,70 @@ async function pull(store: Store, gh: GitHub) {
     }
   }
   return { pulledQuestions, pulledEvents }
+}
+
+/** Phase 2–3 content: case texts, image credits, OSCE stations, and the images they use. */
+async function pullClinical(store: Store, gh: GitHub, problems: string[]) {
+  // Case texts
+  const caseFiles = (await gh.listTree('cases')).filter((f) => f.path.toLowerCase().endsWith('.csv'))
+  const caseFileSet = new Set(caseFiles.map((f) => f.path))
+  for (const f of caseFiles) {
+    const file = await gh.get(f.path)
+    if (!file) continue
+    const r = parseCases(file.text, f.path)
+    for (const e of r.errors) problems.push(`${f.path} row ${e.row}${e.column ? ` (${e.column})` : ''}: ${e.message}`)
+    if (r.cases.length || !r.errors.length) await store.putCases(f.path, r.cases)
+  }
+  for (const stale of new Set((await store.getCases()).map((c) => c.file))) if (!caseFileSet.has(stale)) await store.putCases(stale, [])
+
+  // Image credits
+  const creditsFile = await gh.get('media/credits.csv')
+  if (creditsFile) {
+    const r = parseCredits(creditsFile.text)
+    for (const e of r.errors) problems.push(`media/credits.csv row ${e.row}${e.column ? ` (${e.column})` : ''}: ${e.message}`)
+    await store.setCredits(r.credits)
+  }
+
+  // OSCE stations
+  const stationFiles = (await gh.listTree('osce')).filter((f) => f.path.toLowerCase().endsWith('.json'))
+  const stationFileSet = new Set(stationFiles.map((f) => f.path))
+  for (const f of stationFiles) {
+    const file = await gh.get(f.path)
+    if (!file) continue
+    const r = parseStation(file.text, f.path)
+    if (!r.station) {
+      problems.push(`${f.path}: ${r.errors.slice(0, 3).join('; ')} — station skipped.`)
+      continue // keep any copy already on the device
+    }
+    await store.replaceStationFile(f.path, r.station)
+  }
+  for (const stale of new Set((await store.getStations()).map((s) => s.file))) if (!stationFileSet.has(stale)) await store.replaceStationFile(stale, null)
+
+  // Images: only those something uses, only when changed
+  const referenced = new Set<string>()
+  for (const q of await store.getQuestions()) q.media.forEach((m) => referenced.add(m))
+  for (const c of await store.getCases()) c.media.forEach((m) => referenced.add(m))
+  for (const st of await store.getStations()) {
+    st.media.forEach((m) => referenced.add(m))
+    st.items.forEach((i) => i.media.forEach((m) => referenced.add(m)))
+  }
+  const remote = new Map((await gh.listTree('media')).filter((f) => f.type === 'file').map((f) => [f.path, f.sha]))
+  const cached = await store.mediaIndex()
+  for (const path of referenced) {
+    const sha = remote.get(path)
+    if (!sha) {
+      problems.push(`${path}: image is used by a question but isn't in the bank.`)
+      continue
+    }
+    if (cached.get(path) === sha) continue
+    try {
+      await store.putMedia(path, sha, await gh.getRaw(path))
+    } catch (e) {
+      if (e instanceof SyncError && (e.kind === 'network' || e.kind === 'auth')) throw e
+      problems.push(`${path}: couldn't download (${(e as Error).message}) — will retry next sync.`)
+    }
+  }
+  for (const path of cached.keys()) if (!referenced.has(path) || !remote.has(path)) await store.deleteMedia(path)
 }
 
 export async function sync(store: Store, gh: GitHub, now: Date) {
