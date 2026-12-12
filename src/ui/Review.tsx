@@ -3,6 +3,8 @@ import { localDate, parseLocalDate } from '../domain/config'
 import { isCorrect, reviewItems, startSession } from '../session/engine'
 import { MediaImage } from './MediaImage'
 import { useApp } from './state'
+import { sessionCheer } from '../personal/cheers'
+import { ProgressRing } from './ProgressRing'
 
 export function whenText(due: Date, now: Date): string {
   const days = Math.round((parseLocalDate(localDate(due)).getTime() - parseLocalDate(localDate(now)).getTime()) / 86400000)
@@ -12,6 +14,8 @@ export function whenText(due: Date, now: Date): string {
   if (days < 60) return `in ${Math.round(days / 7)} weeks`
   return `in ${Math.round(days / 30)} months`
 }
+
+const mmss = (ms: number) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
 
 export function Review() {
   const { review, data, go, setSession, setReview, rand, now } = useApp()
@@ -24,6 +28,8 @@ export function Review() {
   const right = answered.filter(({ q, d }) => isCorrect(q, d)).length
   const items = reviewItems(state, cfg)
   const pct = answered.length ? Math.round((right / answered.length) * 100) : 0
+  const totalMs = answered.reduce((a, { d }) => a + (d.ms || 0), 0)
+  const cheer = sessionCheer(right, answered.length, data!.name, state.answers.length + right)
 
   const byTopic = new Map<string, { right: number; total: number }>()
   for (const { q, d } of answered) {
@@ -49,8 +55,14 @@ export function Review() {
 
   return (
     <section class="review">
-      <h2>{state.status === 'abandoned' ? 'Set abandoned' : 'Session done'}</h2>
-      <p class="score"><strong>{right}/{answered.length}</strong> <span>({pct}%)</span></p>
+      <div class="summary card">
+        <ProgressRing value={right} max={Math.max(1, answered.length)} label="Score" size={96} />
+        <div>
+          <h2>{state.status === 'abandoned' ? 'Set abandoned' : cheer.title}</h2>
+          <p class="score"><strong>{right}/{answered.length}</strong> <span>({pct}%) · {mmss(totalMs)}</span></p>
+          <p class="muted">{cheer.body}</p>
+        </div>
+      </div>
       {practice && <p class="muted">Practice round — not counted in your schedule or stats.</p>}
       {weakest && <p>Weakest today: {weakest[0]} ({weakest[1].right}/{weakest[1].total})</p>}
 
@@ -79,7 +91,7 @@ export function Review() {
       )}
       <div class="row">
         {items.length > 0 && <button class="ghost" onClick={retry}>Retry missed now</button>}
-        <button class="primary" onClick={() => { setReview(null); go('home') }}>Done</button>
+        <button class="btn primary" onClick={() => { setReview(null); go('home') }}>Back to Study</button>
       </div>
     </section>
   )

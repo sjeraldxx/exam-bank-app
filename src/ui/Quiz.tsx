@@ -4,6 +4,7 @@ import { newId } from '../events/log'
 import { abandon, answer, answeredCount, canEnd, finish, flushAttempts, markConfused, next, rateConfidence, remainingSeconds, type SessionState } from '../session/engine'
 import { MediaImage } from './MediaImage'
 import { useApp } from './state'
+import { Icon } from './Icon'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
 
@@ -123,7 +124,9 @@ export function Quiz() {
       <div class="options">
         {order.map((l, i) => (
           <button key={l} class={optClass(l)} disabled={!!draft} onClick={() => choose(l)} aria-pressed={draft?.chosen === l}>
-            <span class="key">{POS[i]}.</span> {q.options[l]}
+            <span class="key">{POS[i]}.</span> <span class="opt-text">{q.options[l]}</span>
+            {optClass(l) === 'opt right' && <Icon name="check" label="Correct" />}
+            {optClass(l) === 'opt wrong' && <Icon name="close" label="Wrong" />}
           </button>
         ))}
       </div>
@@ -131,7 +134,7 @@ export function Quiz() {
       {draft && !rated && (
         <div class="confidence" role="group" aria-label="How sure were you?">
           <p>How sure were you?</p>
-          <div class="row">
+          <div class="seg-track">
             <button onClick={() => rate('sure')}>Sure</button>
             <button onClick={() => rate('unsure')}>Unsure</button>
             <button onClick={() => rate('guessed')}>Guessed</button>

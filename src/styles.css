@@ -379,3 +379,29 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .picker { margin: 10px 0; }
 .picker summary { font-weight: 600; cursor: pointer; padding: 6px 0; }
 .filters { padding-top: 12px; }
+
+/* ---- Quiz polish ---- */
+.stem { font-size: 19px; line-height: 1.55; font-weight: 500; }
+.opt { align-items: center; border-radius: 14px; box-shadow: var(--shadow); }
+.opt .opt-text { flex: 1; }
+.opt .icon { flex: none; }
+.opt.right .icon { color: var(--right); }
+.opt.wrong .icon { color: var(--miss); }
+.opt.right, .opt.wrong { box-shadow: none; }
+.confidence .seg-track button { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 10px; font-weight: 600; color: var(--ink); min-height: 44px; }
+.confidence .seg-track button:hover { background: var(--surface); }
+.feedback { border-left-width: 0; border-top: 4px solid var(--right); box-shadow: var(--shadow); }
+.feedback.miss { border-top-color: var(--miss); }
+.meta { font-weight: 600; }
+.badge { font-weight: 600; }
+/* Summary */
+.summary { display: flex; gap: 18px; align-items: center; }
+.summary h2 { font-size: 22px; margin: 0 0 4px; }
+.summary .score { font-size: 15px; margin: 0; color: var(--ink-2); }
+.summary .score strong { font-size: 15px; color: var(--ink); }
+.summary .score span { font-size: 15px; }
+.summary p.muted { margin: 6px 0 0; font-size: 15px; }
+@media (max-width: 360px) { .summary { flex-direction: column; align-items: flex-start; } }
+.tools .field.inline { width: 100%; }
+.tools select { width: 100%; max-width: 100%; min-width: 0; }
+.missed .stem.small { padding: 0; }
