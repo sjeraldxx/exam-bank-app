@@ -66,3 +66,13 @@ test('a Claude score is recorded as its own mode', () => {
   const ev = claudeScoreEvent(st, 0.75, ['aspirin'], '2026-12-12T03:00:00.000Z', 'iphone')
   expect(ev).toMatchObject({ kind: 'osce', mode: 'claude', score: 0.75, criticalMissed: ['aspirin'], stationId: st.id })
 })
+
+test('pausing stops the station clock until it resumes', async () => {
+  const { pauseStation, resumeStation } = await import('../../src/osce/engine')
+  let s = startStation(st, T0, 'app')
+  s = pauseStation(s, T0 + 60_000) // 1 min used
+  expect(remaining(s, st, T0 + 10 * 60_000)).toBe(7 * 60) // 9 minutes away don't count
+  s = resumeStation(s, T0 + 10 * 60_000)
+  expect(remaining(s, st, T0 + 11 * 60_000)).toBe(6 * 60)
+  expect(ask(s, st, 'Do you smoke?', T0 + 11 * 60_000).reply).toMatch(/pack/)
+})

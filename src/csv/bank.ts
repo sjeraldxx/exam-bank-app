@@ -145,7 +145,7 @@ export function parseBank(
       id, subject, course: g('course'), topic: g('topic'), bloom, stem: g('stem'), options, answer,
       explanation: g('explanation'), whyWrong: parseWhyWrong(g('why_wrong')), hook: g('hook'),
       contrast: g('contrast'), source: g('source'), verified: flag(g('verified'), false),
-      shuffle: flag(g('shuffle'), true), type, media, case: g('case'), file,
+      shuffle: flag(g('shuffle'), true), type, media, case: g('case'), row, file,
     })
   })
   return { questions, errors, assignedIds }

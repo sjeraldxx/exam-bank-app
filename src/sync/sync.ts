@@ -33,99 +33,117 @@ async function push(store: Store, gh: GitHub, device: string): Promise<number> {
   return outbox.length
 }
 
+type ShaCache = Record<string, { sha: string; problems: string[] }>
+
+/**
+ * Full pull. One request lists every file with its sha; only files whose sha changed since the last
+ * sync are downloaded. Problems found in a file are remembered with its sha, so they keep showing.
+ */
 async function pull(store: Store, gh: GitHub) {
-  const csvs = (await gh.list('questions')).filter((f) => f.type === 'file' && f.path.toLowerCase().endsWith('.csv'))
-  const local = await store.getQuestions()
+  const tree = await gh.tree()
+  const old = await store.getShas()
+  const shas: ShaCache = {}
   const problems: string[] = []
+  const paths = (prefix: string, ext: string) => [...tree.keys()].filter((p) => p.startsWith(prefix) && p.toLowerCase().endsWith(ext)).sort()
+  const unchanged = (path: string) => {
+    const hit = old[path]
+    if (hit && hit.sha === tree.get(path)) {
+      shas[path] = hit
+      problems.push(...hit.problems)
+      return true
+    }
+    return false
+  }
+  const remember = (path: string, sha: string, found: string[]) => {
+    shas[path] = { sha, problems: found }
+    problems.push(...found)
+  }
+  const rowMsg = (path: string, e: { row: number; column?: string; message: string }) => `${path} row ${e.row}${e.column ? ` (${e.column})` : ''}: ${e.message}`
+
+  // Questions
+  const csvs = paths('questions/', '.csv')
+  const local = await store.getQuestions()
   const parsedIds = new Set<string>()
   let pulledQuestions = 0
-  for (const f of csvs) {
-    // Ids already used by *other* files; this file's own previous ids must not count, or stable ids would shift.
-    const taken = new Set([...local.filter((q) => q.file !== f.path).map((q) => q.id), ...parsedIds])
+  for (const path of csvs) {
+    if (unchanged(path)) {
+      local.filter((q) => q.file === path).forEach((q) => parsedIds.add(q.id))
+      continue
+    }
+    const taken = new Set([...local.filter((q) => q.file !== path).map((q) => q.id), ...parsedIds])
     let final: ParseResult | null = null
+    let finalSha = tree.get(path)!
+    const found: string[] = []
     for (let attempt = 0; attempt < 2 && !final; attempt++) {
-      const file = await gh.get(f.path)
+      const file = await gh.get(path)
       if (!file) break
-      const r = parseBank(file.text, f.path, taken, Math.random, true)
+      finalSha = file.sha
+      const r = parseBank(file.text, path, taken, Math.random, true)
       if (!r.questions.length && r.errors.length) {
-        problems.push(`${f.path}: ${r.errors[0].message} — kept the copy already on this device.`)
+        found.push(`${path}: ${r.errors[0].message} — kept the copy already on this device.`)
         break
       }
       if (r.assignedIds.length && !r.errors.length) {
         try {
-          await gh.put(f.path, serializeBank(r.questions), `questions: assign ids in ${f.path}`, file.sha)
+          finalSha = await gh.put(path, serializeBank(r.questions), `questions: assign ids in ${path}`, file.sha)
         } catch (e) {
           if (e instanceof SyncError && e.kind === 'conflict' && attempt === 0) continue // re-read what the other device wrote
           if (!(e instanceof SyncError && e.kind === 'conflict')) throw e
         }
       }
-      for (const err of r.errors) problems.push(`${f.path} row ${err.row}${err.column ? ` (${err.column})` : ''}: ${err.message}`)
+      for (const err of r.errors) found.push(rowMsg(path, err))
       final = r
     }
+    remember(path, finalSha, found)
     if (!final) continue
     for (const q of final.questions) parsedIds.add(q.id)
-    await store.replaceFile(f.path, final.questions)
+    await store.replaceFile(path, final.questions)
     pulledQuestions += final.questions.length
   }
   if (csvs.length) {
-    const present = new Set(csvs.map((f) => f.path))
+    const present = new Set(csvs)
     for (const stale of new Set(local.map((q) => q.file))) {
       if (stale.startsWith('questions/') && !present.has(stale)) await store.replaceFile(stale, [])
     }
   }
-  await pullClinical(store, gh, problems)
-  await store.setSettings({ fileProblems: problems })
 
-  let pulledEvents = 0
-  for (const dir of (await gh.list('history')).filter((d) => d.type === 'dir')) {
-    for (const f of await gh.list(dir.path)) {
-      if (f.type !== 'file' || !f.path.endsWith('.jsonl')) continue
-      const file = await gh.get(f.path)
-      if (!file) continue
-      const evs = fromJsonl(file.text)
-      await store.addEvents(evs, false)
-      pulledEvents += evs.length
-    }
-  }
-  return { pulledQuestions, pulledEvents }
-}
-
-/** Phase 2–3 content: case texts, image credits, OSCE stations, and the images they use. */
-async function pullClinical(store: Store, gh: GitHub, problems: string[]) {
   // Case texts
-  const caseFiles = (await gh.listTree('cases')).filter((f) => f.path.toLowerCase().endsWith('.csv'))
-  const caseFileSet = new Set(caseFiles.map((f) => f.path))
-  for (const f of caseFiles) {
-    const file = await gh.get(f.path)
+  const caseFiles = paths('cases/', '.csv')
+  for (const path of caseFiles) {
+    if (unchanged(path)) continue
+    const file = await gh.get(path)
     if (!file) continue
-    const r = parseCases(file.text, f.path)
-    for (const e of r.errors) problems.push(`${f.path} row ${e.row}${e.column ? ` (${e.column})` : ''}: ${e.message}`)
-    if (r.cases.length || !r.errors.length) await store.putCases(f.path, r.cases)
+    const r = parseCases(file.text, path)
+    remember(path, file.sha, r.errors.map((e) => rowMsg(path, e)))
+    if (r.cases.length || !r.errors.length) await store.putCases(path, r.cases)
   }
-  for (const stale of new Set((await store.getCases()).map((c) => c.file))) if (!caseFileSet.has(stale)) await store.putCases(stale, [])
+  for (const stale of new Set((await store.getCases()).map((c) => c.file))) if (!caseFiles.includes(stale)) await store.putCases(stale, [])
 
   // Image credits
-  const creditsFile = await gh.get('media/credits.csv')
-  if (creditsFile) {
-    const r = parseCredits(creditsFile.text)
-    for (const e of r.errors) problems.push(`media/credits.csv row ${e.row}${e.column ? ` (${e.column})` : ''}: ${e.message}`)
-    await store.setCredits(r.credits)
+  if (tree.has('media/credits.csv') && !unchanged('media/credits.csv')) {
+    const file = await gh.get('media/credits.csv')
+    if (file) {
+      const r = parseCredits(file.text)
+      remember('media/credits.csv', file.sha, r.errors.map((e) => rowMsg('media/credits.csv', e)))
+      await store.setCredits(r.credits)
+    }
   }
 
   // OSCE stations
-  const stationFiles = (await gh.listTree('osce')).filter((f) => f.path.toLowerCase().endsWith('.json'))
-  const stationFileSet = new Set(stationFiles.map((f) => f.path))
-  for (const f of stationFiles) {
-    const file = await gh.get(f.path)
+  const stationFiles = paths('osce/', '.json')
+  for (const path of stationFiles) {
+    if (unchanged(path)) continue
+    const file = await gh.get(path)
     if (!file) continue
-    const r = parseStation(file.text, f.path)
+    const r = parseStation(file.text, path)
     if (!r.station) {
-      problems.push(`${f.path}: ${r.errors.slice(0, 3).join('; ')} — station skipped.`)
+      remember(path, file.sha, [`${path}: ${r.errors.slice(0, 3).join('; ')} — station skipped.`])
       continue // keep any copy already on the device
     }
-    await store.replaceStationFile(f.path, r.station)
+    remember(path, file.sha, [])
+    await store.replaceStationFile(path, r.station)
   }
-  for (const stale of new Set((await store.getStations()).map((s) => s.file))) if (!stationFileSet.has(stale)) await store.replaceStationFile(stale, null)
+  for (const stale of new Set((await store.getStations()).map((s) => s.file))) if (!stationFiles.includes(stale)) await store.replaceStationFile(stale, null)
 
   // Images: only those something uses, only when changed
   const referenced = new Set<string>()
@@ -135,32 +153,58 @@ async function pullClinical(store: Store, gh: GitHub, problems: string[]) {
     st.media.forEach((m) => referenced.add(m))
     st.items.forEach((i) => i.media.forEach((m) => referenced.add(m)))
   }
-  const remote = new Map((await gh.listTree('media')).filter((f) => f.type === 'file').map((f) => [f.path, f.sha]))
   const cached = await store.mediaIndex()
   for (const path of referenced) {
-    const sha = remote.get(path)
+    const sha = tree.get(path)
     if (!sha) {
-      problems.push(`${path}: image is used by a question but isn't in the bank.`)
+      problems.push(`${path}: an image used in your bank isn't in the repository.`)
       continue
     }
     if (cached.get(path) === sha) continue
     try {
       await store.putMedia(path, sha, await gh.getRaw(path))
     } catch (e) {
-      if (e instanceof SyncError && (e.kind === 'network' || e.kind === 'auth')) throw e
+      if (e instanceof SyncError && (e.kind === 'network' || e.kind === 'auth' || e.kind === 'rate')) throw e
       problems.push(`${path}: couldn't download (${(e as Error).message}) — will retry next sync.`)
     }
   }
-  for (const path of cached.keys()) if (!referenced.has(path) || !remote.has(path)) await store.deleteMedia(path)
+  for (const path of cached.keys()) if (!referenced.has(path) || !tree.has(path)) await store.deleteMedia(path)
+
+  // Study history from every device
+  let pulledEvents = 0
+  for (const path of paths('history/', '.jsonl')) {
+    if (unchanged(path)) continue
+    const file = await gh.get(path)
+    if (!file) continue
+    const evs = fromJsonl(file.text)
+    await store.addEvents(evs, false)
+    remember(path, file.sha, [])
+    pulledEvents += evs.length
+  }
+
+  await store.setShas(shas)
+  await store.setSettings({ fileProblems: problems })
+  return { pulledQuestions, pulledEvents }
 }
 
-export async function sync(store: Store, gh: GitHub, now: Date) {
+export const FULL_SYNC_EVERY_MS = 10 * 60 * 1000
+export const needsFullSync = (lastFullSync: string | undefined, now: Date) =>
+  !lastFullSync || now.getTime() - new Date(lastFullSync).getTime() >= FULL_SYNC_EVERY_MS
+
+/** full: also pull everything that changed (on launch, when back online, on "Sync now", or every 10 minutes). Otherwise only upload new answers. */
+export async function sync(store: Store, gh: GitHub, now: Date, opts: { full?: boolean } = {}) {
+  const full = opts.full ?? true
   const settings = await store.getSettings()
   try {
+    if (!full) {
+      const pushed = await push(store, gh, settings.device || 'device')
+      await store.setSettings({ lastSync: now.toISOString(), lastSyncError: undefined })
+      return { pulledQuestions: 0, pulledEvents: 0, pushed }
+    }
     await gh.checkRepo()
     const pushed = await push(store, gh, settings.device || 'device')
     const { pulledQuestions, pulledEvents } = await pull(store, gh)
-    await store.setSettings({ lastSync: now.toISOString(), lastSyncError: undefined })
+    await store.setSettings({ lastSync: now.toISOString(), lastFullSync: now.toISOString(), lastSyncError: undefined })
     return { pulledQuestions, pulledEvents, pushed }
   } catch (e) {
     const err = e instanceof SyncError ? e : new SyncError('unknown', String((e as Error)?.message ?? e))

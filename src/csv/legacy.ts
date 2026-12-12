@@ -62,7 +62,7 @@ function build(raws: Raw[], defaults: LegacyDefaults, file: string): ParseResult
     questions.push({
       id, subject: r.subject, course: r.course, topic: r.topic || SUBJECTS[r.subject].name, bloom: defaults.bloom,
       stem: r.stem.trim(), options, answer, explanation: r.rationale.trim() || NO_EXPLANATION, whyWrong: {},
-      hook: '', contrast: '', source: 'Imported', verified: false, shuffle: true, type: 'mcq', media: [], case: '', file,
+      hook: '', contrast: '', source: 'Imported', verified: false, shuffle: true, type: 'mcq', media: [], case: '', row, file,
     })
   })
   return { questions, errors, assignedIds }

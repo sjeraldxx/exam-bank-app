@@ -13,6 +13,8 @@ export interface SelectCtx {
   rand: () => number
   /** Whether an image is available on this device; questions with missing images are skipped. */
   hasMedia?: (path: string) => boolean
+  /** Images of a case's opening text (cases/*.csv). */
+  caseMedia?: (caseId: string) => string[]
 }
 
 export function shuffled<T>(xs: T[], rand: () => number): T[] {
@@ -50,19 +52,25 @@ function inScope(q: Question, scope: Scope, ctx: SelectCtx): boolean {
 }
 
 export function selectQuestions(bank: Question[], scope: Scope, count: number, ctx: SelectCtx): Question[] {
-  const mediaOk = (q: Question) => !ctx.hasMedia || q.media.every((m) => ctx.hasMedia!(m))
-  // A case set is one unit: all its (available) questions, in file order.
+  const has = (m: string) => !ctx.hasMedia || ctx.hasMedia(m)
+  // A case set is one unit: all its questions in file row order; a missing image anywhere skips the whole case.
   const units: Question[][] = []
   const caseUnits = new Map<string, Question[]>()
   for (const q of bank) {
-    if (!mediaOk(q)) continue
-    if (!q.case) units.push([q])
+    if (!q.case) {
+      if (q.media.every(has)) units.push([q])
+    }
     else if (caseUnits.has(q.case)) caseUnits.get(q.case)!.push(q)
     else {
       const u = [q]
       caseUnits.set(q.case, u)
       units.push(u)
     }
+  }
+  for (const [id, u] of caseUnits) {
+    u.sort((a, b) => a.file.localeCompare(b.file) || a.row - b.row)
+    const ok = u.every((q) => q.media.every(has)) && (ctx.caseMedia?.(id) ?? []).every(has)
+    if (!ok) units.splice(units.indexOf(u), 1)
   }
   const picked = units.filter((u) => u.some((q) => inScope(q, scope, ctx)))
   const now = ctx.now.getTime()

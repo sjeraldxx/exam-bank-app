@@ -212,3 +212,53 @@ test('an image download failure does not fail the sync', async () => {
   expect((await store.getSettings()).fileProblems!.join('\n')).toMatch(/kidney\.jpg/)
   expect((await store.mediaIndex()).has('media/im/ecg-inferior-stemi.jpg')).toBe(true)
 })
+
+test('after an answer, a push-only sync reads nothing but its own history file', async () => {
+  const { store, gh, fake } = await setup({ 'questions/anat.csv': fx('valid.csv'), 'osce/im/a.json': fx('station-im.json') })
+  await sync(store, gh, new Date())
+  fake.calls.length = 0
+  await store.addEvents([att('q1', '2026-12-12T03:00:00Z', true)], true)
+  const r = await sync(store, gh, new Date(), { full: false })
+  expect(r.pushed).toBe(1)
+  expect(fake.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET history/iphone-15/2026-12.jsonl', 'PUT history/iphone-15/2026-12.jsonl'])
+})
+
+test('a full sync with nothing changed downloads no files', async () => {
+  const { store, gh, fake } = await setup({
+    'questions/anat.csv': fx('valid.csv'), 'osce/im/a.json': fx('station-im.json'),
+    'history/ipad/2026-12.jsonl': toJsonl([att('q9', '2026-12-01T00:00:00Z', true, 'sure', { device: 'ipad' })]),
+  })
+  await sync(store, gh, new Date())
+  await sync(store, gh, new Date()) // ids were written back on the first sync
+  fake.calls.length = 0
+  await sync(store, gh, new Date())
+  expect(fake.calls.filter((c) => c.method === 'GET' && !c.path.startsWith('<'))).toEqual([])
+  expect(await store.getQuestions()).toHaveLength(3)
+  expect(await store.getStations()).toHaveLength(1)
+})
+
+test('problems in an unchanged file are still reported', async () => {
+  const bad = fx('valid.csv').trim().split('\n')
+  bad[1] = bad[1].replace(',B,"The long', ',F,"The long')
+  const { store, gh } = await setup({ 'questions/bad.csv': bad.join('\n') })
+  await sync(store, gh, new Date())
+  await sync(store, gh, new Date())
+  expect((await store.getSettings()).fileProblems).toEqual([expect.stringContaining('questions/bad.csv row 2')])
+})
+
+test("GitHub's hourly limit is reported as a limit, not a bad token", async () => {
+  const { store, gh, fake } = await setup()
+  fake.failures.push({ status: 403, headers: { 'x-ratelimit-remaining': '0' }, times: 99 })
+  const err = await sync(store, gh, new Date()).catch((e) => e)
+  expect(err.kind).toBe('rate')
+  expect(err.message).toMatch(/hourly limit/i)
+  expect(err.message).not.toMatch(/token/i)
+})
+
+test('a full pull is due on first run and every 10 minutes, otherwise uploads only', async () => {
+  const { needsFullSync } = await import('../../src/sync/sync')
+  const now = new Date('2026-12-12T03:00:00Z')
+  expect(needsFullSync(undefined, now)).toBe(true)
+  expect(needsFullSync('2026-12-12T02:55:00Z', now)).toBe(false)
+  expect(needsFullSync('2026-12-12T02:49:59Z', now)).toBe(true)
+})

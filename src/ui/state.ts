@@ -9,9 +9,9 @@ import type { SessionConfig, SessionState } from '../session/engine'
 import type { OsceState } from '../osce/engine'
 import { buildSchedule, dueIds, type CardState } from '../srs/scheduler'
 import { confusionPairs, topicStatuses, type TopicInfo } from '../stats/coverage'
-import type { Settings, Store } from '../store/db'
+import { normalizeQuestion, type Settings, type Store } from '../store/db'
 import { GitHub } from '../sync/github'
-import { sync } from '../sync/sync'
+import { needsFullSync, sync } from '../sync/sync'
 
 export interface Deps {
   store: Store
@@ -52,7 +52,7 @@ export interface AppCtx {
   go: (r: Route) => void
   record: (evs: Event[]) => Promise<void>
   refresh: () => Promise<void>
-  syncNow: () => Promise<string | null>
+  syncNow: (opts?: { full?: boolean }) => Promise<string | null>
   syncing: boolean
   saveSettings: (p: Partial<Settings>) => Promise<void>
   github: () => GitHub | null
@@ -142,14 +142,15 @@ export function useAppState(deps: Deps): AppCtx {
 
   // One sync at a time: launch, the 'online' event and the post-answer debounce can all fire together.
   const inflight = useRef<Promise<string | null> | null>(null)
-  const syncNow = useCallback((): Promise<string | null> => {
+  const syncNow = useCallback((opts: { full?: boolean } = {}): Promise<string | null> => {
     if (inflight.current) return inflight.current
     const gh = github()
     if (!gh) return Promise.resolve('Not synced — add your GitHub token in Settings.')
     setSyncing(true)
     inflight.current = (async () => {
       try {
-        await sync(deps.store, gh, now())
+        const full = opts.full ?? true
+        await sync(deps.store, gh, now(), { full: full || needsFullSync(settingsRef.current?.lastFullSync, now()) })
         return null
       } catch (e) {
         return (e as Error).message
@@ -173,7 +174,8 @@ export function useAppState(deps: Deps): AppCtx {
     await deps.store.addEvents(evs, true)
     await refresh()
     if (syncTimer.current) clearTimeout(syncTimer.current)
-    syncTimer.current = setTimeout(() => void syncNow(), 1500)
+    // Answers are grouped: upload 30 s after the last one; a full pull happens at most every 10 minutes.
+    syncTimer.current = setTimeout(() => void syncNow({ full: false }), 30_000)
   }, [refresh, syncNow])
 
   const saveSettings = useCallback(async (p: Partial<Settings>) => {
@@ -191,7 +193,7 @@ export function useAppState(deps: Deps): AppCtx {
       if (saved?.stationId && saved?.state) setActiveStationRaw(saved)
     })
     void deps.store.getActiveSession().then((saved: any) => {
-      if (saved?.cfg && saved?.state) setSession({ ...saved, cfg: { ...saved.cfg, dueIds: new Set(saved.cfg.dueIds ?? []) } })
+      if (saved?.cfg && saved?.state) setSession({ ...saved, cfg: { ...saved.cfg, questions: (saved.cfg.questions ?? []).map(normalizeQuestion), dueIds: new Set(saved.cfg.dueIds ?? []) } })
     })
     void refresh().then(() => {
       if (settingsRef.current?.token && typeof navigator !== 'undefined' && navigator.onLine !== false) void syncNow()

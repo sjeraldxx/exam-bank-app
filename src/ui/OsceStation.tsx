@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { OsceEvent, Station } from '../domain/types'
 import { REVEALABLE } from '../domain/types'
 import { claudePrompt, claudeScoreEvent } from '../osce/claude'
-import { ask, finishStation, itemResults, lockEncounter, remaining, selfTick, setWriteup, startStation } from '../osce/engine'
+import { ask, finishStation, itemResults, lockEncounter, pauseStation, remaining, resumeStation, selfTick, setWriteup, startStation } from '../osce/engine'
 import { MediaImage } from './MediaImage'
 import { SECTION_LABEL, TYPE_LABEL, WARD_LABEL } from './osceLabels'
 import { useApp } from './state'
@@ -83,6 +83,10 @@ export function OsceStation() {
     if (active && station && active.stage === 'encounter' && remaining(active, station, tick) <= 0) update(lockEncounter(active))
   }, [tick])
   useEffect(() => logEnd.current?.scrollIntoView?.({ block: 'end' }), [active?.log.length])
+  // Coming back to a paused station restarts its clock where it stopped.
+  useEffect(() => {
+    if (active?.pausedAt) update(resumeStation(active, Date.now()))
+  }, [openStation])
 
   if (!station) {
     return (
@@ -174,7 +178,7 @@ export function OsceStation() {
           <ul aria-label="Revealed">{revealedItems.map((i) => <li key={i.id}>{i.label}</li>)}</ul>
         </details>
         <div class="row end">
-          <button class="ghost" onClick={() => go('home')}>Pause</button>
+          <button class="ghost" onClick={() => { update(pauseStation(active, Date.now())); go('home') }}>Pause</button>
           <button class="primary" onClick={() => update(lockEncounter(active))}>Finish encounter</button>
         </div>
       </section>

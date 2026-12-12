@@ -6,7 +6,7 @@ export function q(over: Partial<Question> = {}): Question {
   return {
     id: `Q${n}`, subject: 'ANAT', course: 'Gross Anatomy', topic: 'Upper limb', bloom: 'remember',
     stem: `Stem ${n}`, options: { A: 'a', B: 'b', C: 'c', D: 'd' }, answer: 'A', explanation: 'x',
-    whyWrong: {}, hook: '', contrast: '', source: '', verified: false, shuffle: true, type: 'mcq', media: [], case: '', file: 'f.csv',
+    whyWrong: {}, hook: '', contrast: '', source: '', verified: false, shuffle: true, type: 'mcq', media: [], case: '', row: 0, file: 'f.csv',
     ...over,
   }
 }

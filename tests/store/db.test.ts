@@ -80,3 +80,22 @@ test('media, cases, credits and stations round-trip', async () => {
   await s.replaceStationFile('osce/im/im-1.json', null)
   expect(await s.getStations()).toEqual([])
 })
+
+test('questions saved by the phase 1 app (media as text, no case) load in the new shape', async () => {
+  const { openDB } = await import('idb')
+  const name = `legacy-q-${Date.now()}`
+  const v1 = await openDB(name, 1, {
+    upgrade(d) {
+      d.createObjectStore('questions', { keyPath: 'id' }).createIndex('file', 'file')
+      d.createObjectStore('events', { keyPath: 'id' })
+      d.createObjectStore('outbox', { keyPath: 'id' })
+      d.createObjectStore('kv')
+    },
+  })
+  const old: any = { ...q({ id: 'OLD-1' }), media: '' }
+  delete old.case
+  await v1.put('questions', old)
+  v1.close()
+  const s = await openStore(name)
+  expect((await s.getQuestions())[0]).toMatchObject({ id: 'OLD-1', media: [], case: '', type: 'mcq' })
+})

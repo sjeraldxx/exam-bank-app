@@ -96,3 +96,16 @@ test('review without a session goes home without a render warning', async () => 
   expect(spy.mock.calls.flat().join(' ')).not.toMatch(/while rendering/i)
   spy.mockRestore()
 })
+
+test('a session saved by the phase 1 app (old question shape) resumes without crashing', async () => {
+  const { renderApp } = await import('../helpers/ui')
+  const { parseBank } = await import('../../src/csv/bank')
+  const { fx } = await import('../helpers/fx')
+  const { startSession } = await import('../../src/session/engine')
+  const { seq } = await import('../helpers/make')
+  const old = parseBank(fx('valid.csv'), 'questions/anat.csv', new Set()).questions.map(({ case: _c, ...q }) => ({ ...q, media: '' }))
+  const cfg: any = { questions: old, mode: 'tutor', fixed: false, secondsPerItem: 60, device: 'phone', dueIds: [] }
+  await renderApp({ seed: async (store) => store.setActiveSession({ cfg, state: startSession(cfg, seq(1), 0), practice: false }) })
+  fireEvent.click(await screen.findByRole('button', { name: /resume session/i }))
+  expect(await screen.findByText(/question 1 of 3/i)).toBeTruthy()
+})

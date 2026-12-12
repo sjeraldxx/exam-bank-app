@@ -11,6 +11,7 @@ export interface Settings {
   examSeconds: number
   lastSync?: string
   lastSyncError?: string
+  lastFullSync?: string
   fileProblems?: string[]
 }
 export const DEFAULT_SETTINGS: Settings = { owner: 'sjeraldxx', repo: 'exam-bank-data', device: '', examSeconds: EXAM_SECONDS_DEFAULT }
@@ -27,6 +28,9 @@ export interface Store {
   setSettings(p: Partial<Settings>): Promise<void>
   getActiveSession(): Promise<unknown | null>
   setActiveSession(s: unknown | null): Promise<void>
+  /** Last-seen sha (and problems found) per repo file, so unchanged files aren't downloaded again. */
+  getShas(): Promise<Record<string, { sha: string; problems: string[] }>>
+  setShas(s: Record<string, { sha: string; problems: string[] }>): Promise<void>
   getActiveStation(): Promise<unknown | null>
   setActiveStation(s: unknown | null): Promise<void>
   getCases(): Promise<Case[]>
@@ -39,6 +43,17 @@ export interface Store {
   getMedia(path: string): Promise<Blob | null>
   mediaIndex(): Promise<Map<string, string>>
   deleteMedia(path: string): Promise<void>
+}
+
+/** Questions saved by the phase 1 app stored media as text and had no case or row; bring them to the current shape. */
+export function normalizeQuestion(q: any): Question {
+  return {
+    ...q,
+    type: q.type || 'mcq',
+    media: Array.isArray(q.media) ? q.media : typeof q.media === 'string' && q.media ? q.media.split('|').filter(Boolean) : [],
+    case: typeof q.case === 'string' ? q.case : '',
+    row: typeof q.row === 'number' ? q.row : 0,
+  }
 }
 
 const sortByAt = (a: Event, b: Event) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1)
@@ -66,7 +81,10 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
     await Promise.all([...old.filter((k) => !keep.has(k)).map((k) => tx.store.delete(k)), ...items.map((x) => tx.store.put({ ...x, file })), tx.done])
   }
   return {
-    getQuestions: () => db.getAll('questions'),
+    async getQuestions() {
+      // Questions saved by the phase 1 app stored media as text and had no case; bring them to the current shape.
+      return ((await db.getAll('questions')) as any[]).map(normalizeQuestion)
+    },
     async putQuestions(qs) {
       const tx = db.transaction('questions', 'readwrite')
       await Promise.all([...qs.map((q) => tx.store.put(q)), tx.done])
@@ -128,6 +146,12 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
     },
     async deleteMedia(path) {
       await db.delete('media', path)
+    },
+    async getShas() {
+      return (await db.get('kv', 'shas')) ?? {}
+    },
+    async setShas(s) {
+      await db.put('kv', s, 'shas')
     },
     async getActiveStation() {
       return (await db.get('kv', 'station')) ?? null

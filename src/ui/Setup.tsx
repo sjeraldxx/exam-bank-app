@@ -34,7 +34,7 @@ export function Setup() {
   const scope: Scope = kind === 'filter'
     ? { kind, subjects, courses, topics: topics.filter((t) => visibleTopics.includes(t)), bloom: bloom === 'any' ? undefined : bloom, qtypes }
     : { kind }
-  const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, now: now(), rand: () => 0.5, hasMedia: (p: string) => d.media.has(p) }
+  const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, now: now(), rand: () => 0.5, hasMedia: (p: string) => d.media.has(p), caseMedia: (id: string) => d.cases.get(id)?.media ?? [] }
   const poolSize = useMemo(() => selectQuestions(d.bank, scope, Number.MAX_SAFE_INTEGER, ctx).length, [JSON.stringify(scope), d])
   const size = Math.min(count, poolSize)
 

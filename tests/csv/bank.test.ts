@@ -120,3 +120,7 @@ test('image question without media, unknown type, or media outside media/ are er
   const r = parseBank(bad, 'x', new Set())
   expect(r.errors.map((e) => e.column)).toEqual(['media', 'type', 'media'])
 })
+
+test('each question remembers its row in the file', () => {
+  expect(parseBank(fx('v11.csv'), 'x', new Set()).questions.map((q) => q.row)).toEqual([2, 3, 4, 5, 6])
+})

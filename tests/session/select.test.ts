@@ -91,3 +91,16 @@ test('orphan case id still plays', () => {
   const set = caseSet('NO-TEXT', 2)
   expect(selectQuestions(set, { kind: 'random' }, 5, ctx())).toEqual(set)
 })
+
+test('case questions come out in file row order even when the bank is in id order', () => {
+  const set = [q({ case: 'R', type: 'case_q', stem: 's3', row: 4, id: 'A-1' }), q({ case: 'R', type: 'case_q', stem: 's1', row: 2, id: 'Z-9' }), q({ case: 'R', type: 'case_q', stem: 's2', row: 3, id: 'M-5' })]
+  expect(selectQuestions(set, { kind: 'random' }, 5, ctx()).map((x) => x.stem)).toEqual(['s1', 's2', 's3'])
+})
+
+test('a missing image in one step skips the whole case, including the case text image', () => {
+  const set = [q({ case: 'IMG', type: 'case_q', row: 2 }), q({ case: 'IMG', type: 'case_q', row: 3, media: ['media/im/ecg.jpg'] })]
+  const plain = q()
+  expect(selectQuestions([...set, plain], { kind: 'random' }, 5, { ...ctx(), hasMedia: () => false })).toEqual([plain])
+  const set2 = [q({ case: 'CIMG', type: 'case_q', row: 2 })]
+  expect(selectQuestions([...set2, plain], { kind: 'random' }, 5, { ...ctx(), hasMedia: () => false, caseMedia: (id) => (id === 'CIMG' ? ['media/im/x.jpg'] : []) })).toEqual([plain])
+})

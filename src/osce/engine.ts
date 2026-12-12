@@ -14,6 +14,9 @@ export interface OsceState {
   log: OsceLine[]
   writeup: { assessment: string; plan: string }
   selfTicks: Record<string, boolean>
+  /** Set while paused (ms); time away doesn't count. */
+  pausedAt?: number
+  pausedMs?: number
 }
 
 export const TIME_UP = 'Time is up — finish your write-up.'
@@ -27,9 +30,15 @@ export function startStation(station: Station, now: number, mode: 'app' | 'self'
   }
 }
 
+const elapsedMs = (s: OsceState, now: number) => (s.pausedAt ?? now) - s.startedAt - (s.pausedMs ?? 0)
+
 export function remaining(s: OsceState, station: Station, now: number): number {
-  return Math.max(0, station.minutes * 60 - Math.floor((now - s.startedAt) / 1000))
+  return Math.max(0, station.minutes * 60 - Math.floor(elapsedMs(s, now) / 1000))
 }
+
+export const pauseStation = (s: OsceState, now: number): OsceState => (s.pausedAt ? s : { ...s, pausedAt: now })
+export const resumeStation = (s: OsceState, now: number): OsceState =>
+  s.pausedAt ? { ...s, pausedAt: undefined, pausedMs: (s.pausedMs ?? 0) + Math.max(0, now - s.pausedAt) } : s
 
 export function lockEncounter(s: OsceState): OsceState {
   return { ...s, locked: true, stage: s.stage === 'encounter' ? 'writeup' : s.stage }
@@ -58,7 +67,7 @@ export function itemResults(s: OsceState, station: Station): Record<string, Item
 export function finishStation(s: OsceState, station: Station, global: number, nowIso: string, device: string): OsceEvent {
   const items = itemResults(s, station)
   const done = Object.values(items).filter((r) => r !== 'missed').length
-  const used = Math.floor((new Date(nowIso).getTime() - s.startedAt) / 1000)
+  const used = Math.floor(elapsedMs(s, new Date(nowIso).getTime()) / 1000)
   return {
     kind: 'osce', id: newId(), at: nowIso, device, stationId: station.id, ward: station.ward, type: station.type, mode: s.mode,
     items, score: station.items.length ? done / station.items.length : 0,

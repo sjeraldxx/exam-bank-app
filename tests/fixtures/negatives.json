@@ -1,0 +1,11 @@
+[
+  { "station": "fcm-animal-bite-mgmt-01", "q": "Was she vaccinated against rabies before?", "expect": "prior_rabies" },
+  { "station": "fcm-animal-bite-mgmt-01", "q": "When was her last tetanus shot?", "expect": "tetanus" },
+  { "station": "im-dengue-data-01", "q": "Can I check your blood sugar?", "not": "bleeding" },
+  { "station": "im-dengue-data-01", "q": "What is your blood type?", "not": "bleeding" },
+  { "station": "im-dengue-data-01", "q": "Do you have pain in your stomach?", "not": "abdomen" },
+  { "station": "ob-eclampsia-mgmt-01", "q": "Can I check the urine output?", "not": "urine_protein" },
+  { "station": "ob-eclampsia-mgmt-01", "q": "What position is the baby?", "not": "position" },
+  { "station": "im-chest-pain-01", "q": "Does the pain go to your arm?", "expect": "radiation" },
+  { "station": "surg-appendicitis-pe-01", "q": "Can I look at your back?", "not": "general" }
+]

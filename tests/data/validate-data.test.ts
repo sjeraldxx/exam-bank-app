@@ -55,3 +55,27 @@ test.skipIf(!DIR)('natural clerk questions reach at least 80% of each station\'s
   }
   expect(report).toEqual([])
 })
+
+test.skipIf(!DIR)('no station uses an ambiguous single word as a trigger', async () => {
+  const { AMBIGUOUS_SINGLE, normalize } = await import('../../src/osce/match')
+  const banned = new Set(AMBIGUOUS_SINGLE.flatMap(normalize))
+  const bad: string[] = []
+  for (const f of files('osce', '.json')) {
+    const st = parseStation(readFileSync(f, 'utf-8'), f).station!
+    for (const i of st.items) for (const t of i.triggers) { const w = normalize(t); if (w.length === 1 && banned.has(w[0])) bad.push(`${st.id}/${i.id}: "${t}"`) }
+  }
+  expect(bad).toEqual([])
+})
+
+test.skipIf(!DIR)('known tricky questions reveal the right item (or not the wrong one)', async () => {
+  const { matchItem } = await import('../../src/osce/match')
+  const cases = JSON.parse(readFileSync('tests/fixtures/negatives.json', 'utf-8')) as { station: string; q: string; expect?: string; not?: string }[]
+  const stations = new Map(files('osce', '.json').map((f) => { const s = parseStation(readFileSync(f, 'utf-8'), f).station!; return [s.id, s] }))
+  const wrong: string[] = []
+  for (const c of cases) {
+    const got = matchItem(stations.get(c.station)!, c.q, new Set(), REVEALABLE).item?.id ?? null
+    if (c.expect && got !== c.expect) wrong.push(`${c.station}: "${c.q}" → ${got} (expected ${c.expect})`)
+    if (c.not && got === c.not) wrong.push(`${c.station}: "${c.q}" → ${got} (should not)`)
+  }
+  expect(wrong).toEqual([])
+})

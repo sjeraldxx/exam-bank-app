@@ -1,10 +1,13 @@
-export type SyncErrorKind = 'auth' | 'network' | 'conflict' | 'unknown'
+export type SyncErrorKind = 'auth' | 'network' | 'conflict' | 'rate' | 'unknown'
 export class SyncError extends Error {
   constructor(public kind: SyncErrorKind, message: string) {
     super(message)
     this.name = 'SyncError'
   }
 }
+
+export const RATE_MESSAGE = "GitHub's hourly limit is reached. Your answers are saved on this device and will sync automatically later."
+const isRateLimited = (res: Response) => res.status === 429 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0')
 
 const toB64 = (text: string) => {
   const bytes = new TextEncoder().encode(text)
@@ -41,21 +44,38 @@ export class GitHub {
     } catch (e) {
       throw new SyncError('network', 'Could not reach GitHub — you may be offline.')
     }
+    if (isRateLimited(res)) throw new SyncError('rate', RATE_MESSAGE)
     if (res.status === 401 || res.status === 403) throw new SyncError('auth', 'GitHub refused the token — check it in Settings.')
     return res
   }
 
-  /** A private repo the token can't see also answers 404, so check the repo itself before trusting an empty listing. */
-  async checkRepo(): Promise<void> {
+  private async api(url: string): Promise<Response> {
     let res: Response
     try {
-      res = await this.fetchImpl(`https://api.github.com/repos/${this.owner}/${this.repo}`, {
+      res = await this.fetchImpl(url, {
         cache: 'no-store',
         headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${this.token}`, 'X-GitHub-Api-Version': '2022-11-28' },
       })
     } catch {
       throw new SyncError('network', 'Could not reach GitHub — you may be offline.')
     }
+    if (isRateLimited(res)) throw new SyncError('rate', RATE_MESSAGE)
+    return res
+  }
+
+  /** Every file in the repo with its sha, in one request. */
+  async tree(): Promise<Map<string, string>> {
+    const res = await this.api(`https://api.github.com/repos/${this.owner}/${this.repo}/git/trees/HEAD?recursive=1`)
+    if (res.status === 404 || res.status === 409) return new Map() // empty repository
+    if (res.status === 401 || res.status === 403) throw new SyncError('auth', 'GitHub refused the token — check it in Settings.')
+    if (!res.ok) throw new SyncError('unknown', `GitHub error ${res.status} reading the file list`)
+    const body = await res.json()
+    return new Map((body.tree ?? []).filter((t: any) => t.type === 'blob').map((t: any) => [t.path as string, t.sha as string]))
+  }
+
+  /** A private repo the token can't see also answers 404, so check the repo itself before trusting an empty listing. */
+  async checkRepo(): Promise<void> {
+    const res = await this.api(`https://api.github.com/repos/${this.owner}/${this.repo}`)
     if (res.status === 401 || res.status === 403 || res.status === 404) {
       throw new SyncError('auth', `Can't open ${this.owner}/${this.repo} — check the repository name in Settings and that your token has access to it.`)
     }

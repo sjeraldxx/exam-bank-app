@@ -28,6 +28,8 @@ export interface Question {
   media: string[]
   /** Case id; questions sharing it form a case set, in file row order. */
   case: string
+  /** Row in its CSV file (header = row 1); orders case sets. */
+  row: number
   file: string
 }
 
