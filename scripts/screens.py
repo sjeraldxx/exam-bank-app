@@ -31,7 +31,13 @@ async def run(p, scheme, w, h, tag):
     ctx=await b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,color_scheme=scheme)
     await ctx.route('https://api.github.com/**',handle)
     pg=await ctx.new_page(); await pg.goto(URL); await pg.wait_for_timeout(1500)
-    shot=lambda n, full=False: pg.screenshot(path=f'{OUT}/{tag}-{n}.png', full_page=full)
+    async def shot(n, full=False):
+        await pg.screenshot(path=f'{OUT}/{tag}-{n}.png', full_page=full)
+        sw = await pg.evaluate('document.documentElement.scrollWidth - window.innerWidth')
+        if sw > 0:
+            print(f'OVERFLOW {tag}-{n}: {sw}px wider than the screen')
+            if os.environ.get('WHO'):
+                print(await pg.evaluate('''() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 && r.width > 0 }).filter(e => ![...e.children].some(c => c.getBoundingClientRect().right > innerWidth + 1)).slice(0, 6).map(e => e.tagName + '.' + e.className + ' right=' + Math.round(e.getBoundingClientRect().right) + ' ' + (e.textContent||'').slice(0,30))'''))
     await shot('00-welcome')
     await pg.get_by_label('What should I call you?').fill('Ana')
     await pg.get_by_role('button',name='Continue').click(); await pg.wait_for_timeout(600)
@@ -65,6 +71,13 @@ async def run(p, scheme, w, h, tag):
 
 async def main():
     async with async_playwright() as p:
+        sizes = os.environ.get('SIZES')
+        if sizes:
+            for item in sizes.split(','):
+                tag, wh = item.split('=')
+                w, h = map(int, wh.split('x'))
+                await run(p, 'light', w, h, tag)
+            return
         for scheme in ('light','dark'):
             await run(p, scheme, 390, 844, f'phone-{scheme}')
         await run(p, 'light', 820, 1180, 'ipad-light')

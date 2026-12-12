@@ -545,7 +545,7 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
   .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .settings-grid > .card { margin-bottom: 0; }
   .stations.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .setup, .welcome, section.osce, .review, .osce-picker { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .setup, .welcome, section.osce, .review { max-width: 760px; margin-left: auto; margin-right: auto; }
   .page > .hero, .page > .resume { max-width: none; }
 }
 
@@ -554,3 +554,25 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .bank-detail { position: sticky; top: 12px; max-height: calc(100dvh - 40px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
 .bank-detail .pick { text-align: center; padding: 40px 0; }
 .bank-detail .qview .pagehead { margin-left: -8px; }
+
+/* ---- Responsive: phones held sideways (short screens) ---- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .page { padding-top: calc(env(safe-area-inset-top) + 12px); }
+  .hello { margin: 0 0 10px; }
+  .hello h2 { font-size: 22px; margin: 0 0 2px; }
+  .quote { font-size: 13.5px; }
+  .hero { padding: 14px 16px; }
+  .hero-status { margin: 8px 0; }
+  .hero-badge { width: 56px; height: 56px; }
+  .shortcut { min-height: 0; padding: 10px 12px; }
+  .pagehead h2 { font-size: 20px; }
+  .media img { max-height: calc(100dvh - 120px); }
+  .welcome { padding-top: 8px; }
+}
+fieldset { min-width: 0; }
+.bank, .bank-list, .osce-picker, .quiz-body, .quiz-media, .home-main, .prog-stats { min-width: 0; }
+.filter-chips, .ward-chips { max-width: 100%; }
+.sr { position: absolute !important; left: 0; top: 0; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.seg, .chips, fieldset { position: relative; }
+.ward-chips, .filter-chips { overflow-x: auto; overflow-y: hidden; }
+@media (min-width: 900px) { .osce-picker { max-width: 1000px; margin: 0 auto; } }
