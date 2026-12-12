@@ -1,0 +1,7 @@
+{"exportedAt": 1765500000000,
+ "courses": [{"id":"c1","year":2,"name":"Pathology 2","code":"PATH2","blurb":"","createdAt":1,"sample":false},
+             {"id":"cs","year":2,"name":"Sample","code":"S","blurb":"","createdAt":1,"sample":true}],
+ "questions": [
+  {"id":"q1","courseId":"c1","quarter":1,"week":2,"coverage":"Inflammation","stem":"Which cell predominates in acute inflammation at 24 hours?","options":["Neutrophil","Lymphocyte","Macrophage","Eosinophil"],"correctIndex":0,"rationale":"Neutrophils dominate the first 6–24 h.","createdAt":2,"sample":false},
+  {"id":"q2","courseId":"cs","quarter":1,"week":1,"coverage":"Demo","stem":"Sample?","options":["a","b","c","d"],"correctIndex":1,"rationale":"x","createdAt":3,"sample":true}
+ ]}
