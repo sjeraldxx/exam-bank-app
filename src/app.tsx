@@ -26,6 +26,7 @@ function Shell({ deps }: { deps: Deps }) {
   const { route, data, go, session } = app
   const rail = useMedia(RAIL_QUERY)
   const inSession = route === 'quiz' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
+  const navShown = !inSession && !(data && !data.settings.welcomed && !data.name)
   const pills = (
     <>
           {data && route !== 'settings' && !data.settings.token && (
@@ -42,7 +43,7 @@ function Shell({ deps }: { deps: Deps }) {
   const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
   return (
     <Ctx.Provider value={app}>
-      <div class="app">
+      <div class={rail && navShown ? 'app has-rail' : 'app'}>
         <header class="topbar">
           <h1 class="brand">Exam Bank</h1>
           {!rail && pills}
@@ -63,7 +64,7 @@ function Shell({ deps }: { deps: Deps }) {
             </>
           )}
         </main>
-        {!inSession && !(data && !data.settings.welcomed && !data.name) && (
+        {navShown && (
           <nav class="tabbar" aria-label="Sections">
             {TABS.map((t) => (
               <button key={t.route} aria-label={t.label} class={tabRoute === t.route ? 'tab on' : 'tab'} aria-current={tabRoute === t.route ? 'page' : undefined} onClick={() => go(t.route)}>

@@ -495,7 +495,7 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 
 /* ---- Responsive: navigation rail (wide screens, phones sideways) ---- */
 .rail-foot { display: none; }
-@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
   .topbar { display: none; }
   .tabbar {
     top: 0; bottom: 0; right: auto; width: calc(84px + env(safe-area-inset-left));
@@ -506,12 +506,14 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
   .tab { flex: none; max-width: none; width: 100%; min-height: 58px; }
   .rail-foot { display: flex; margin-top: auto; justify-content: center; }
   .rail-foot .sync-pill { flex-direction: column; font-size: 11px; padding: 6px 4px; gap: 2px; text-align: center; border-radius: 12px; }
-  .app { padding-left: calc(84px + env(safe-area-inset-left)); }
+  .app.has-rail { padding-left: calc(84px + env(safe-area-inset-left)); }
+  .page { max-width: none; }
   .page { padding: calc(env(safe-area-inset-top) + 20px) calc(24px + env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 24px) 24px; }
   .sticky-cta { bottom: calc(env(safe-area-inset-bottom) + 8px); }
-  .toast { bottom: calc(env(safe-area-inset-bottom) + 20px); left: calc(50% + 42px); }
+  .toast { bottom: calc(env(safe-area-inset-bottom) + 20px); }
+  .has-rail .toast { left: calc(50% + 42px + env(safe-area-inset-left) / 2); }
 }
-@media (orientation: landscape) and (max-height: 420px) {
+@media (orientation: landscape) and (max-height: 420px) and (min-width: 560px) {
   .tab span { display: none; }
   .tab { min-height: 48px; }
   .tabbar { gap: 2px; padding-top: calc(env(safe-area-inset-top) + 8px); }
@@ -528,7 +530,7 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
   .quiz-panes.no-media { max-width: 760px; margin: 0 auto; }
   .quiz .quizbar, .quiz .bar.thin { max-width: none; }
 }
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
   .quiz-panes.has-media .quiz-media { max-height: calc(100dvh - 90px); }
   .quiz-panes.has-media .quiz-media .media img { max-height: calc(100dvh - 130px); }
   .stem { font-size: 17px; }
@@ -546,7 +548,6 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
   .settings-grid > .card { margin-bottom: 0; }
   .stations.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .setup, .welcome, section.osce, .review { max-width: 760px; margin-left: auto; margin-right: auto; }
-  .page > .hero, .page > .resume { max-width: none; }
 }
 
 /* ---- Responsive: Bank list + question side by side ---- */
@@ -556,7 +557,7 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .bank-detail .qview .pagehead { margin-left: -8px; }
 
 /* ---- Responsive: phones held sideways (short screens) ---- */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
   .page { padding-top: calc(env(safe-area-inset-top) + 12px); }
   .hello { margin: 0 0 10px; }
   .hello h2 { font-size: 22px; margin: 0 0 2px; }
@@ -576,3 +577,9 @@ fieldset { min-width: 0; }
 .seg, .chips, fieldset { position: relative; }
 .ward-chips, .filter-chips { overflow-x: auto; overflow-y: hidden; }
 @media (min-width: 900px) { .osce-picker { max-width: 1000px; margin: 0 auto; } }
+
+/* spacing inside the new layout wrappers (matches the old .page > section + section gap) */
+.home-main > section + section { margin-top: 18px; }
+.prog-side > section.card { margin-top: 18px; }
+@media (min-width: 900px) { .prog-side > section.card { margin-top: 0; } }
+.bank-detail, .quiz-panes .quiz-media { overscroll-behavior: contain; }

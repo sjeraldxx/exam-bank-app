@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 
 export const WIDE_QUERY = '(min-width: 900px)'
 /** Side navigation rail: wide screens, or phones held sideways. Keep in sync with styles.css. */
-export const RAIL_QUERY = '(min-width: 900px), (orientation: landscape) and (max-height: 520px)'
+export const RAIL_QUERY = '(min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px)'
 
 /** Live result of a CSS media query; false where matchMedia doesn't exist. */
 export function useMedia(query: string): boolean {

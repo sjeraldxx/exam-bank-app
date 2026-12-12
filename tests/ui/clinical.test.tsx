@@ -56,3 +56,12 @@ test('an image question groups the image and the question into two panes', async
   expect(img.closest('.quiz-panes.has-media .quiz-media')).toBeTruthy()
   expect(screen.getByTestId('stem').closest('.quiz-body')).toBeTruthy()
 })
+
+test('the enlarged image opens above everything, outside any scrolling pane', async () => {
+  await renderApp({ bankFile: 'v11.csv', seed })
+  await start(/image questions/i)
+  fireEvent.click(screen.getByRole('button', { name: /^start/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /enlarge/i }))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog.parentElement).toBe(document.body)
+})

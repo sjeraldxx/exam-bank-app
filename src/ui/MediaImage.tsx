@@ -1,3 +1,4 @@
+import { createPortal } from 'preact/compat'
 import { useEffect, useState } from 'preact/hooks'
 import { useApp } from './state'
 
@@ -41,10 +42,10 @@ export function MediaImage({ path, alt }: { path: string; alt?: string }) {
         </figcaption>
       )}
       {open && url && (
-        <div class="viewer" role="dialog" aria-label={label} onClick={() => setOpen(false)}>
+        createPortal(<div class="viewer" role="dialog" aria-label={label} onClick={() => setOpen(false)}>
           <img src={url} alt={label} onClick={(e) => e.stopPropagation()} />
           <button class="viewer-close" onClick={() => setOpen(false)}>Close</button>
-        </div>
+        </div>, document.body)
       )}
     </figure>
   )
