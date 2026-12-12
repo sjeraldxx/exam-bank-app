@@ -45,6 +45,23 @@ export class GitHub {
     return res
   }
 
+  /** A private repo the token can't see also answers 404, so check the repo itself before trusting an empty listing. */
+  async checkRepo(): Promise<void> {
+    let res: Response
+    try {
+      res = await this.fetchImpl(`https://api.github.com/repos/${this.owner}/${this.repo}`, {
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${this.token}`, 'X-GitHub-Api-Version': '2022-11-28' },
+      })
+    } catch {
+      throw new SyncError('network', 'Could not reach GitHub — you may be offline.')
+    }
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+      throw new SyncError('auth', `Can't open ${this.owner}/${this.repo} — check the repository name in Settings and that your token has access to it.`)
+    }
+    if (!res.ok) throw new SyncError('unknown', `GitHub error ${res.status}`)
+  }
+
   async list(path: string): Promise<{ path: string; sha: string; type: 'file' | 'dir' }[]> {
     const res = await this.call(path)
     if (res.status === 404) return []

@@ -1,6 +1,6 @@
 import { SUBJECTS } from '../domain/config'
 import { LETTERS, type Bloom, type Letter, type Question, type SubjectCode } from '../domain/types'
-import { makeId, readRows, type ParseResult, type RowError } from './bank'
+import { readRows, stableId, type ParseResult, type RowError } from './bank'
 
 export type LegacyKind = 'plexus-csv' | 'plexus-json' | 'black-json' | 'v1' | 'unknown'
 export interface LegacyDefaults { subject: SubjectCode; bloom: Bloom; course?: string }
@@ -56,7 +56,7 @@ function build(raws: Raw[], defaults: LegacyDefaults, file: string): ParseResult
     if (!answer || !opts[LETTERS.indexOf(answer)]) return errors.push({ row, column: 'correct', message: `Can't tell which option "${r.correct}" means` })
     const options: Partial<Record<Letter, string>> = {}
     opts.forEach((o, k) => (options[LETTERS[k]] = o))
-    const id = makeId(r.subject, taken)
+    const id = stableId(r.subject, r.stem, taken)
     taken.add(id)
     assignedIds.push(id)
     questions.push({

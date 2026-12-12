@@ -5,6 +5,8 @@ export type TopicStatus = 'not_started' | 'in_progress' | 'mastered' | 'weak'
 export interface TopicInfo { status: TopicStatus; subject: SubjectCode; course: string; answered: number; total: number; recentAcc: number }
 
 const DAY = 86400000
+/** A guessed answer counts as a miss everywhere (spec: guessed = miss). */
+export const solid = (a: AttemptEvent) => a.correct && a.confidence !== 'guessed'
 
 export function topicStatuses(bank: Question[], events: Event[], now: Date): Map<string, TopicInfo> {
   const byQ = new Map(bank.map((q) => [q.id, q]))
@@ -28,18 +30,18 @@ export function topicStatuses(bank: Question[], events: Event[], now: Date): Map
       continue
     }
     const recent = atts.slice(-T.recentN)
-    const recentAcc = recent.filter((a) => a.correct).length / recent.length
+    const recentAcc = recent.filter(solid).length / recent.length
     const windowStart = now.getTime() - T.weakWindowDays * DAY
-    const recentMisses = atts.filter((a) => !a.correct && new Date(a.at).getTime() >= windowStart).length
+    const recentMisses = atts.filter((a) => !solid(a) && new Date(a.at).getTime() >= windowStart).length
     const weak = (recent.length >= T.weakMinAttempts && recentAcc < T.weakAcc) || recentMisses >= T.weakMisses
     const correctDays = new Map<string, Set<string>>()
-    for (const a of atts) if (a.correct) {
+    for (const a of atts) if (solid(a)) {
       const s = correctDays.get(a.qid) ?? new Set<string>()
       s.add(localDate(new Date(a.at)))
       correctDays.set(a.qid, s)
     }
-    const solid = qs.filter((q) => (correctDays.get(q.id)?.size ?? 0) >= T.masteredDays).length
-    const mastered = solid / qs.length >= T.masteredShare && recentAcc >= T.masteredAcc
+    const solidQs = qs.filter((q) => (correctDays.get(q.id)?.size ?? 0) >= T.masteredDays).length
+    const mastered = solidQs / qs.length >= T.masteredShare && recentAcc >= T.masteredAcc
     const status: TopicStatus = weak ? 'weak' : mastered ? 'mastered' : 'in_progress'
     out.set(topic, { ...base, status, answered, recentAcc })
   }

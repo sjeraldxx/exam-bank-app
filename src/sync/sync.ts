@@ -34,24 +34,44 @@ async function push(store: Store, gh: GitHub, device: string): Promise<number> {
 async function pull(store: Store, gh: GitHub) {
   const csvs = (await gh.list('questions')).filter((f) => f.type === 'file' && f.path.toLowerCase().endsWith('.csv'))
   const local = await store.getQuestions()
-  const taken = new Set(local.map((q) => q.id))
+  const problems: string[] = []
+  const parsedIds = new Set<string>()
   let pulledQuestions = 0
   for (const f of csvs) {
-    const file = await gh.get(f.path)
-    if (!file) continue
-    const r = parseBank(file.text, f.path, taken)
-    for (const q of r.questions) taken.add(q.id)
-    if (r.assignedIds.length && r.errors.length === 0) {
-      await withRetry(async () => {
-        const cur = await gh.get(f.path)
-        await gh.put(f.path, serializeBank(r.questions), `questions: assign ids in ${f.path}`, cur?.sha)
-      })
+    // Ids already used by *other* files; this file's own previous ids must not count, or stable ids would shift.
+    const taken = new Set([...local.filter((q) => q.file !== f.path).map((q) => q.id), ...parsedIds])
+    let final: ParseResult | null = null
+    for (let attempt = 0; attempt < 2 && !final; attempt++) {
+      const file = await gh.get(f.path)
+      if (!file) break
+      const r = parseBank(file.text, f.path, taken, Math.random, true)
+      if (!r.questions.length && r.errors.length) {
+        problems.push(`${f.path}: ${r.errors[0].message} — kept the copy already on this device.`)
+        break
+      }
+      if (r.assignedIds.length && !r.errors.length) {
+        try {
+          await gh.put(f.path, serializeBank(r.questions), `questions: assign ids in ${f.path}`, file.sha)
+        } catch (e) {
+          if (e instanceof SyncError && e.kind === 'conflict' && attempt === 0) continue // re-read what the other device wrote
+          if (!(e instanceof SyncError && e.kind === 'conflict')) throw e
+        }
+      }
+      for (const err of r.errors) problems.push(`${f.path} row ${err.row}${err.column ? ` (${err.column})` : ''}: ${err.message}`)
+      final = r
     }
-    await store.replaceFile(f.path, r.questions)
-    pulledQuestions += r.questions.length
+    if (!final) continue
+    for (const q of final.questions) parsedIds.add(q.id)
+    await store.replaceFile(f.path, final.questions)
+    pulledQuestions += final.questions.length
   }
-  const present = new Set(csvs.map((f) => f.path))
-  for (const stale of new Set(local.map((q) => q.file))) if (!present.has(stale)) await store.replaceFile(stale, [])
+  if (csvs.length) {
+    const present = new Set(csvs.map((f) => f.path))
+    for (const stale of new Set(local.map((q) => q.file))) {
+      if (stale.startsWith('questions/') && !present.has(stale)) await store.replaceFile(stale, [])
+    }
+  }
+  await store.setSettings({ fileProblems: problems })
 
   let pulledEvents = 0
   for (const dir of (await gh.list('history')).filter((d) => d.type === 'dir')) {
@@ -70,6 +90,7 @@ async function pull(store: Store, gh: GitHub) {
 export async function sync(store: Store, gh: GitHub, now: Date) {
   const settings = await store.getSettings()
   try {
+    await gh.checkRepo()
     const pushed = await push(store, gh, settings.device || 'device')
     const { pulledQuestions, pulledEvents } = await pull(store, gh)
     await store.setSettings({ lastSync: now.toISOString(), lastSyncError: undefined })

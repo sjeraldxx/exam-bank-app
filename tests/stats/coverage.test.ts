@@ -55,3 +55,9 @@ test('confusion pairs from contrast column and confused-with taps', () => {
   expect(text).toContain('Nephritic syndrome vs Nephrotic syndrome (×2)')
   expect(text).toContain('Exam Bank CSV v1')
 })
+
+test('lucky guesses do not count toward mastery', () => {
+  const qs = topicQs('G', 5)
+  const guesses = qs.flatMap((x) => [att(x.id, day(10), true, 'guessed'), att(x.id, day(12), true, 'guessed')])
+  expect(topicStatuses(qs, guesses, now).get('G')!.status).not.toBe('mastered')
+})

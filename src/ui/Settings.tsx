@@ -41,6 +41,12 @@ export function Settings() {
         <p class={!s.token || s.lastSyncError ? 'notice' : 'muted'}>
           {!s.token ? 'Not synced — add your GitHub token' : s.lastSyncError ? s.lastSyncError : s.lastSync ? `Last synced ${new Date(s.lastSync).toLocaleString()}` : 'Not synced yet'}
         </p>
+        {s.fileProblems && s.fileProblems.length > 0 && (
+          <div class="notice">
+            <p style={{ marginTop: 0 }}><strong>Some rows in your question files couldn't be read.</strong> Fix them on GitHub (or ask Claude to); the rest of your bank is fine.</p>
+            <ul class="errors">{s.fileProblems.slice(0, 15).map((p) => <li key={p}>{p}</li>)}</ul>
+          </div>
+        )}
         <label class="field">
           GitHub token
           <input type="password" autocomplete="off" value={token} onInput={(e) => setToken((e.target as HTMLInputElement).value)} placeholder="github_pat_…" />

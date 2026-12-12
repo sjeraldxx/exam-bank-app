@@ -71,3 +71,18 @@ test('an empty filter explains what to do instead of starting', async () => {
   expect(screen.getByText('No questions match — try widening the filter.')).toBeTruthy()
   expect((screen.getByRole('button', { name: /^start$/i }) as HTMLButtonElement).disabled).toBe(true)
 })
+
+test('a paused session comes back after the app restarts, with answers already saved', async () => {
+  const { bank, store, unmount } = await startTutor({ fixed: true })
+  answerCurrent(bank, true)
+  click(/next/i)
+  click(/pause/i)
+  await screen.findByText(/paused session/i)
+  await waitFor(async () => expect((await store.getEvents()).filter((e) => e.kind === 'attempt')).toHaveLength(1))
+  unmount()
+  const { render } = await import('@testing-library/preact')
+  const App = (await import('../../src/app')).default
+  render(<App deps={{ store, now: () => new Date(2026, 11, 12, 9), makeGitHub: () => null }} />)
+  fireEvent.click(await screen.findByRole('button', { name: /resume session/i }))
+  expect(await screen.findByText(/question 2 of 3/i)).toBeTruthy()
+})

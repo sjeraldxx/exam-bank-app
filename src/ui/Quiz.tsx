@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { Confidence, Letter } from '../domain/types'
 import { newId } from '../events/log'
-import { abandon, answer, answeredCount, canEnd, finish, markConfused, next, rateConfidence, type SessionState } from '../session/engine'
+import { abandon, answer, answeredCount, canEnd, finish, flushAttempts, markConfused, next, rateConfidence, type SessionState } from '../session/engine'
 import { useApp } from './state'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
@@ -22,6 +22,13 @@ export function Quiz() {
   const [secondsLeft, setSecondsLeft] = useState(cfg.secondsPerItem)
 
   const update = (state: SessionState) => setSession({ ...session!, state })
+  // Leaving a question records it right away (practice rounds are never recorded).
+  const flushAnd = (state: SessionState) => {
+    if (practice) return state
+    const out = flushAttempts(state, cfg)
+    if (out.events.length) void record(out.events)
+    return out.state
+  }
 
   const end = async (kind: 'finish' | 'abandon') => {
     const out = (kind === 'finish' ? finish : abandon)(s, cfg, now().toISOString())
@@ -42,7 +49,7 @@ export function Quiz() {
       if (left <= 0) {
         clearInterval(t)
         let st = rateConfidence(answer(s, cfg, null, Date.now()), 'guessed')
-        if (!last) st = next(st, Date.now())
+        if (!last) st = next(flushAnd(st), Date.now())
         update(st)
       }
     }, 250)
@@ -52,10 +59,14 @@ export function Quiz() {
   const choose = (l: Letter) => update(answer(s, cfg, l, Date.now()))
   const rate = (c: Confidence) => {
     let st = rateConfidence(s, c)
-    if (exam && !last) st = next(st, Date.now())
+    if (exam && !last) st = next(flushAnd(st), Date.now())
     update(st)
   }
-  const goNext = () => update(next(s, Date.now()))
+  const goNext = () => update(next(flushAnd(s), Date.now()))
+  const pause = () => {
+    update(flushAnd(s))
+    go('home')
+  }
 
   const allDone = answeredCount(s) === cfg.questions.length && cfg.questions.every((_, i) => s.answers[i]?.confidence)
   const showFinish = (last && rated) || (cfg.fixed && allDone)
@@ -86,7 +97,7 @@ export function Quiz() {
         <div class="quizctl">
           {cfg.fixed ? (
             <>
-              <button class="ghost small" onClick={() => go('home')}>Pause</button>
+              <button class="ghost small" onClick={pause}>Pause</button>
               {!confirmAbandon
                 ? <button class="ghost small" onClick={() => setConfirmAbandon(true)}>Abandon</button>
                 : <button class="danger small" onClick={() => void end('abandon')}>Abandon (counts as abandoned)</button>}

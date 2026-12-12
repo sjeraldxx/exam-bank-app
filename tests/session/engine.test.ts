@@ -72,3 +72,16 @@ test('confusion tag is carried on the attempt', () => {
   s = markConfused(rateConfidence(answer(s, c, 'B', 500), 'sure'), 'Median nerve')
   expect(finish(s, c, '2026-12-12T01:00:00.000Z').events[0]).toMatchObject({ confusedWith: 'Median nerve' })
 })
+
+test('flushing records answered questions once; finish adds only the rest', async () => {
+  const { flushAttempts } = await import('../../src/session/engine')
+  const c = cfg()
+  let s = run(c, ['A', 'B'], ['sure', 'sure'])
+  const first = flushAttempts(s, c)
+  expect(first.events).toHaveLength(2)
+  s = first.state
+  expect(flushAttempts(s, c).events).toHaveLength(0)
+  s = rateConfidence(answer(next(s), c, 'C', 5000), 'sure')
+  const done = finish(s, c, '2026-12-12T01:00:00.000Z')
+  expect(done.events.filter((e) => e.kind === 'attempt')).toHaveLength(1)
+})

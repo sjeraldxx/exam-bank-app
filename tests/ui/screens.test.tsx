@@ -51,3 +51,21 @@ test('weak spots can be copied for Claude', async () => {
   expect(await screen.findByText(/upper limb nerves/i, { selector: '.weaklist li' })).toBeTruthy()
   expect(screen.getByRole('button', { name: /copy weak spots for claude/i })).toBeTruthy()
 })
+
+test('importing questions already in the bank flags them as duplicates', async () => {
+  await renderApp()
+  await screen.findByText(/what kind of day/i)
+  tab(/^add$/i)
+  const input = screen.getByLabelText(/choose a file/i) as HTMLInputElement
+  Object.defineProperty(input, 'files', { value: [new File([fx('valid.csv')], 'again.csv', { type: 'text/csv' })] })
+  fireEvent.change(input)
+  expect(await screen.findByText('0 questions ready, 0 problems')).toBeTruthy()
+  expect(screen.getByText(/3 already in your bank/i)).toBeTruthy()
+})
+
+test('problems found in a synced csv are shown in settings', async () => {
+  await renderApp({ settings: { fileProblems: ['questions/bad.csv row 2 (answer): Answer "F" is not one of the options'] } })
+  await screen.findByText(/what kind of day/i)
+  tab(/^settings$/i)
+  expect(await screen.findByText(/questions\/bad.csv row 2/)).toBeTruthy()
+})

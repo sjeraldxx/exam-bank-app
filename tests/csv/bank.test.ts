@@ -65,3 +65,19 @@ test('re-import is idempotent', () => {
   expect(m).toMatchObject({ added: 0, updated: 1 })
   expect(m.merged).toHaveLength(3)
 })
+
+test('ids for id-less rows are stable for the same subject and stem', () => {
+  const a = parseBank(fx('valid.csv'), 'x', new Set(), Math.random, true).questions.map((q) => q.id)
+  const b = parseBank(fx('valid.csv'), 'y', new Set(), Math.random, true).questions.map((q) => q.id)
+  expect(a).toEqual(b)
+  expect(new Set(a).size).toBe(3)
+})
+
+test('duplicates against the bank are found by id or near-identical stem', async () => {
+  const { findDuplicates } = await import('../../src/csv/bank')
+  const bank = parseBank(fx('valid.csv'), 'x', new Set()).questions
+  const incoming = parseBank(fx('valid.csv').replace('The long thoracic nerve innervates which muscle?', 'the long  thoracic nerve innervates which muscle'), 'y', new Set()).questions
+  const r = findDuplicates(bank, incoming)
+  expect(r.fresh).toEqual([])
+  expect(r.duplicates).toHaveLength(3)
+})

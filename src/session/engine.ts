@@ -19,6 +19,7 @@ export interface SessionState {
   status: 'active' | 'paused' | 'finished' | 'abandoned'
   startedAt: number
   lastMark: number
+  emitted: boolean[]
 }
 
 export function startSession(cfg: SessionConfig, rand: () => number, now: number): SessionState {
@@ -30,6 +31,7 @@ export function startSession(cfg: SessionConfig, rand: () => number, now: number
     status: 'active',
     startedAt: now,
     lastMark: now,
+    emitted: cfg.questions.map(() => false),
   }
 }
 
@@ -64,10 +66,12 @@ export function canEnd(s: SessionState, cfg: SessionConfig): boolean {
 
 export const isCorrect = (q: Question, d: AttemptDraft) => d.chosen === q.answer
 
-function emit(s: SessionState, cfg: SessionConfig, status: 'finished' | 'abandoned', nowIso: string) {
+function attemptEvents(s: SessionState, cfg: SessionConfig, onlyRated: boolean) {
   const events: Event[] = []
+  const emitted = [...(s.emitted ?? s.answers.map(() => false))]
   s.answers.forEach((d, i) => {
-    if (!d) return
+    if (!d || emitted[i] || (onlyRated && !d.confidence)) return
+    emitted[i] = true
     const q = cfg.questions[i]
     events.push({
       kind: 'attempt', id: newId(), at: new Date(d.answeredAt).toISOString(), device: cfg.device, sessionId: s.id,
@@ -75,8 +79,19 @@ function emit(s: SessionState, cfg: SessionConfig, status: 'finished' | 'abandon
       mode: cfg.mode, wasDue: cfg.dueIds.has(q.id), ...(d.confusedWith ? { confusedWith: d.confusedWith } : {}),
     })
   })
+  return { events, emitted }
+}
+
+/** Record answered-and-rated questions now, so nothing is lost if iOS closes the app mid-session. */
+export function flushAttempts(s: SessionState, cfg: SessionConfig): { state: SessionState; events: Event[] } {
+  const { events, emitted } = attemptEvents(s, cfg, true)
+  return { state: { ...s, emitted }, events }
+}
+
+function emit(s: SessionState, cfg: SessionConfig, status: 'finished' | 'abandoned', nowIso: string) {
+  const { events, emitted } = attemptEvents(s, cfg, false)
   events.push({ kind: 'session', id: newId(), at: nowIso, device: cfg.device, sessionId: s.id, status, fixed: cfg.fixed, size: cfg.questions.length })
-  return { state: { ...s, status }, events }
+  return { state: { ...s, status, emitted }, events }
 }
 
 export const finish = (s: SessionState, cfg: SessionConfig, nowIso: string) => emit(s, cfg, 'finished', nowIso)

@@ -51,3 +51,8 @@ test('clear-due goal is kept when nothing is due at end of day', () => {
   const missed: Event[] = [checkin(9, 'lockin', { kind: 'clearDue' }), att('q1', t(1), false)]
   expect(summarize(missed, 'week', '2026-12-09').days.find((d) => d.date === '2026-12-09')!.kept).toBe(false)
 })
+
+test('accuracy counts guessed answers as misses', () => {
+  const evs: Event[] = [att('a', t(8), true, 'sure'), att('b', t(8), true, 'guessed')]
+  expect(summarize(evs, 'week', '2026-12-08').accuracy).toBeCloseTo(0.5)
+})

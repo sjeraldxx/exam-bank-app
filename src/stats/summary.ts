@@ -56,7 +56,7 @@ export function summarize(events: Event[], period: Period, anchorDate: string, b
     if (!inRange(date)) continue
     if (e.kind === 'attempt') {
       questions++
-      if (e.correct) correct++
+      if (e.correct && e.confidence !== 'guessed') correct++
       if (e.wasDue) reviewsCleared++
       doneByDay.set(date, (doneByDay.get(date) ?? 0) + 1)
     } else if (e.kind === 'session' && e.fixed) {

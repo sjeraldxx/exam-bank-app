@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks'
 import { SUBJECT_CODES, SUBJECTS } from '../domain/config'
 import type { SubjectCode } from '../domain/types'
-import { startSession } from '../session/engine'
+import { abandon, finish, startSession } from '../session/engine'
 import { selectQuestions, type Scope } from '../session/select'
 import { useApp } from './state'
 
@@ -15,7 +15,7 @@ const SCOPES: [ScopeKind, string, string][] = [
 ]
 
 export function Setup() {
-  const { data, setupPreset, setSession, go, rand, now } = useApp()
+  const { data, setupPreset, setSession, go, rand, now, session, record } = useApp()
   const d = data!
   const [kind, setKind] = useState<ScopeKind>(setupPreset?.kind ?? 'random')
   const [subjects, setSubjects] = useState<SubjectCode[]>([])
@@ -39,7 +39,11 @@ export function Setup() {
 
   const toggle = <T,>(xs: T[], x: T, set: (v: T[]) => void) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x])
 
-  const begin = () => {
+  const begin = async () => {
+    if (session && !session.practice) {
+      const old = (session.cfg.fixed ? abandon : finish)(session.state, session.cfg, now().toISOString())
+      await record(old.events)
+    }
     const questions = selectQuestions(d.bank, scope, count, { ...ctx, rand })
     if (!questions.length) return
     const cfg = { questions, mode, fixed, secondsPerItem: d.settings.examSeconds, device: d.settings.device, dueIds: new Set(d.due) }
@@ -127,12 +131,13 @@ export function Setup() {
         </fieldset>
       </div>
 
+      {session && <p class="notice">Starting this ends your paused session. Answers you've given so far are already saved{session.cfg.fixed ? ', and the set counts as abandoned' : ''}.</p>}
       {poolSize === 0
         ? <p class="notice">No questions match — try widening the filter.</p>
         : <p class="muted">{size === count ? `${size} questions ready.` : `Only ${poolSize} match, so this session will have ${size}.`}</p>}
       <div class="row">
         <button class="ghost" onClick={() => go('home')}>Back</button>
-        <button class="primary" disabled={poolSize === 0} onClick={begin}>Start</button>
+        <button class="primary" disabled={poolSize === 0} onClick={() => void begin()}>Start</button>
       </div>
     </section>
   )

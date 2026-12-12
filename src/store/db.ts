@@ -10,6 +10,7 @@ export interface Settings {
   examSeconds: number
   lastSync?: string
   lastSyncError?: string
+  fileProblems?: string[]
 }
 export const DEFAULT_SETTINGS: Settings = { owner: 'sjeraldxx', repo: 'exam-bank-data', device: '', examSeconds: EXAM_SECONDS_DEFAULT }
 
@@ -23,6 +24,8 @@ export interface Store {
   clearOutbox(ids: string[]): Promise<void>
   getSettings(): Promise<Settings>
   setSettings(p: Partial<Settings>): Promise<void>
+  getActiveSession(): Promise<unknown | null>
+  setActiveSession(s: unknown | null): Promise<void>
 }
 
 const sortByAt = (a: Event, b: Event) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1)
@@ -69,6 +72,13 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
     },
     async getSettings() {
       return { ...DEFAULT_SETTINGS, ...((await db.get('kv', 'settings')) ?? {}) }
+    },
+    async getActiveSession() {
+      return (await db.get('kv', 'session')) ?? null
+    },
+    async setActiveSession(s) {
+      if (s === null) await db.delete('kv', 'session')
+      else await db.put('kv', s, 'session')
     },
     async setSettings(p) {
       const cur = (await db.get('kv', 'settings')) ?? {}

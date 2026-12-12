@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks'
-import { HEADER, parseBank, type ParseResult } from '../csv/bank'
+import { findDuplicates, HEADER, parseBank, type ParseResult } from '../csv/bank'
 import { convertLegacy, detectKind, type LegacyKind } from '../csv/legacy'
 import { BLOOMS, SUBJECT_CODES, SUBJECTS } from '../domain/config'
 import type { Bloom, SubjectCode } from '../domain/types'
@@ -43,14 +43,20 @@ export function Import() {
 
   const kind = file ? detectKind(file.text) : null
   const needsSubject = kind === 'plexus-csv' || kind === 'plexus-json'
-  const result: ParseResult | null = useMemo(() => {
+  const parsed = useMemo(() => {
     if (!file || !kind || kind === 'unknown') return null
     const existing = new Set(data!.bank.map((q) => q.id))
-    if (kind === 'v1') return parseBank(file.text, 'pending', existing)
-    const subj = subject || (kind === 'black-json' ? 'IM' : '')
-    if (!subj) return null
-    return convertLegacy(file.text, kind, { subject: subj, bloom, course: course.trim() || undefined }, 'pending')
-  }, [file, kind, subject, bloom, course])
+    let r: ParseResult
+    if (kind === 'v1') r = parseBank(file.text, 'pending', existing, Math.random, true)
+    else {
+      const subj = subject || (kind === 'black-json' ? 'IM' : '')
+      if (!subj) return null
+      r = convertLegacy(file.text, kind, { subject: subj, bloom, course: course.trim() || undefined }, 'pending')
+    }
+    const { fresh, duplicates } = findDuplicates(data!.bank, r.questions)
+    return { result: { ...r, questions: fresh }, duplicates: duplicates.length }
+  }, [file, kind, subject, bloom, course, data])
+  const result = parsed?.result ?? null
 
   const pick = async (e: Event) => {
     const f = (e.target as HTMLInputElement).files?.[0]
@@ -109,6 +115,7 @@ export function Import() {
         {result && (
           <>
             <p><strong>{result.questions.length} questions ready, {result.errors.length} problems</strong></p>
+            {parsed!.duplicates > 0 && <p class="muted">{parsed!.duplicates} already in your bank — they'll be skipped.</p>}
             {result.errors.length > 0 && (
               <ul class="errors">
                 {result.errors.slice(0, 20).map((e, i) => <li key={i}>{e.row ? `Row ${e.row}` : 'File'}{e.column ? ` (${e.column})` : ''}: {e.message}</li>)}

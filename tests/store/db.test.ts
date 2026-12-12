@@ -32,3 +32,12 @@ test('settings have defaults and persist patches', async () => {
   await s.setSettings({ token: 't', device: 'iphone' })
   expect(await s.getSettings()).toMatchObject({ token: 't', device: 'iphone', examSeconds: 60 })
 })
+
+test('an active session survives a restart', async () => {
+  const s = await fresh()
+  expect(await s.getActiveSession()).toBeNull()
+  await s.setActiveSession({ hello: 'world' })
+  expect(await s.getActiveSession()).toEqual({ hello: 'world' })
+  await s.setActiveSession(null)
+  expect(await s.getActiveSession()).toBeNull()
+})

@@ -116,20 +116,33 @@ export function useAppState(deps: Deps): AppCtx {
 
   const github = useCallback(() => (settingsRef.current ? makeGitHub(settingsRef.current) : null), [])
 
-  const syncNow = useCallback(async (): Promise<string | null> => {
+  // One sync at a time: launch, the 'online' event and the post-answer debounce can all fire together.
+  const inflight = useRef<Promise<string | null> | null>(null)
+  const syncNow = useCallback((): Promise<string | null> => {
+    if (inflight.current) return inflight.current
     const gh = github()
-    if (!gh) return 'Not synced — add your GitHub token in Settings.'
+    if (!gh) return Promise.resolve('Not synced — add your GitHub token in Settings.')
     setSyncing(true)
-    try {
-      await sync(deps.store, gh, now())
-      return null
-    } catch (e) {
-      return (e as Error).message
-    } finally {
-      await refresh()
-      setSyncing(false)
-    }
+    inflight.current = (async () => {
+      try {
+        await sync(deps.store, gh, now())
+        return null
+      } catch (e) {
+        return (e as Error).message
+      } finally {
+        await refresh()
+        setSyncing(false)
+        inflight.current = null
+      }
+    })()
+    return inflight.current
   }, [refresh, github])
+
+  // The active session is saved on every change so iOS closing the app doesn't lose it.
+  const setSessionPersist = useCallback((s: ActiveSession | null) => {
+    setSession(s)
+    void deps.store.setActiveSession(s ? { ...s, cfg: { ...s.cfg, dueIds: [...s.cfg.dueIds] } } : null)
+  }, [deps.store])
 
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const record = useCallback(async (evs: Event[]) => {
@@ -145,6 +158,9 @@ export function useAppState(deps: Deps): AppCtx {
   }, [refresh])
 
   useEffect(() => {
+    void deps.store.getActiveSession().then((saved: any) => {
+      if (saved?.cfg && saved?.state) setSession({ ...saved, cfg: { ...saved.cfg, dueIds: new Set(saved.cfg.dueIds ?? []) } })
+    })
     void refresh().then(() => {
       if (settingsRef.current?.token && typeof navigator !== 'undefined' && navigator.onLine !== false) void syncNow()
     })
@@ -161,7 +177,7 @@ export function useAppState(deps: Deps): AppCtx {
   return useMemo(
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
-      session, setSession, review, setReview, setupPreset, setSetupPreset, store: deps.store,
+      session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
     }),
     [data, route, syncing, session, review, setupPreset],
   )

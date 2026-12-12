@@ -23,6 +23,51 @@ export function makeId(subject: SubjectCode, taken: Set<string>, rand: () => num
   throw new Error('could not generate a unique id')
 }
 
+export function normalizeStem(stem: string): string {
+  return stem.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+}
+
+function fnv1a(text: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h
+}
+
+/** Same subject + stem → same id, so a CSV without ids keeps its ids even if it is never rewritten. */
+export function stableId(subject: SubjectCode, stem: string, taken: Set<string>): string {
+  for (let salt = 0; salt < 1000; salt++) {
+    let h = fnv1a(`${subject}|${normalizeStem(stem)}|${salt}`)
+    let s = ''
+    for (let i = 0; i < 6; i++) {
+      s += ID_CHARS[h % ID_CHARS.length]
+      h = Math.floor(h / ID_CHARS.length) ^ fnv1a(s)
+    }
+    const id = `${subject}-${s}`
+    if (!taken.has(id)) return id
+  }
+  throw new Error('could not generate a unique id')
+}
+
+export function findDuplicates(bank: Question[], incoming: Question[]): { fresh: Question[]; duplicates: Question[] } {
+  const ids = new Set(bank.map((q) => q.id))
+  const stems = new Set(bank.map((q) => normalizeStem(q.stem)))
+  const fresh: Question[] = []
+  const duplicates: Question[] = []
+  for (const q of incoming) {
+    const key = normalizeStem(q.stem)
+    if (ids.has(q.id) || stems.has(key)) duplicates.push(q)
+    else {
+      fresh.push(q)
+      ids.add(q.id)
+      stems.add(key)
+    }
+  }
+  return { fresh, duplicates }
+}
+
 const flag = (v: string, dflt: boolean) => {
   const t = v.trim().toUpperCase()
   if (t === 'Y' || t === 'YES' || t === 'TRUE' || t === '1') return true
@@ -59,6 +104,7 @@ export function parseBank(
   file: string,
   existingIds: Set<string>,
   rand: () => number = Math.random,
+  stable = false,
 ): ParseResult {
   const { fields, rows } = readRows(text)
   const missing = REQUIRED.filter((c) => !fields.includes(c))
@@ -85,7 +131,7 @@ export function parseBank(
     let id = g('id')
     if (id && taken.has(id) && questions.some((q) => q.id === id)) return err('id', `Duplicate id ${id} in file`)
     if (!id) {
-      id = makeId(subject, taken, rand)
+      id = stable ? stableId(subject, g('stem'), taken) : makeId(subject, taken, rand)
       assignedIds.push(id)
     }
     taken.add(id)
