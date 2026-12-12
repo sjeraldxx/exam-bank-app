@@ -57,6 +57,7 @@ test('importing questions already in the bank flags them as duplicates', async (
   await renderApp()
   await screen.findByText(/what kind of day/i)
   tab(/^bank$/i)
+  fireEvent.click(await screen.findByRole('radio', { name: 'Add questions' }))
   const input = screen.getByLabelText(/choose a file/i) as HTMLInputElement
   Object.defineProperty(input, 'files', { value: [new File([fx('valid.csv')], 'again.csv', { type: 'text/csv' })] })
   fireEvent.change(input)

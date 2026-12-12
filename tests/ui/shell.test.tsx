@@ -15,6 +15,7 @@ describe('app shell', () => {
   it('Bank holds Add questions', async () => {
     await renderApp()
     fireEvent.click(within(await screen.findByRole('navigation', { name: 'Sections' })).getByRole('button', { name: 'Bank' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Add questions' }))
     expect(await screen.findByRole('heading', { name: 'Add questions' })).toBeTruthy()
   })
   it('the old Add route lands on Bank', async () => {

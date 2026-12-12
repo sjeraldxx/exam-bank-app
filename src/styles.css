@@ -445,3 +445,29 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 .osce-progress .cov > li:last-child { border-bottom: 0; }
 .osce-progress .cov h4 { margin: 0; font-size: 15px; }
 .osce-progress .cov p { font-size: 13.5px; text-align: right; }
+
+/* ---- Bank ---- */
+.bank-stats { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 10px; padding: 14px 16px; }
+.bank-stats div { display: flex; flex-direction: column; }
+.bank-stats b { font-size: 18px; }
+.bank-stats span { font-size: 12.5px; color: var(--ink-2); }
+.small-print { font-size: 13px; display: flex; align-items: center; gap: 6px; margin: 4px 0 14px; }
+.bank .seg.wide { margin-bottom: 14px; }
+.search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; min-height: 46px; color: var(--ink-2); }
+.search input { flex: 1; border: 0; background: transparent; min-height: 44px; outline: none; color: var(--ink); }
+.search:focus-within { outline: 3px solid var(--scrub); outline-offset: 2px; }
+.filter-chips { flex-wrap: nowrap; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+.filter-chips .chip { white-space: nowrap; }
+.qlist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.qlist button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); }
+.qlist-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.qlist-stem { color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+.badge.img { background: var(--scrub-soft); }
+.badge.case { background: var(--surface-2); }
+.qview .pagehead h2 { font-size: 20px; }
+.qview-opts { list-style: none; padding: 0; display: grid; gap: 8px; margin: 0 0 14px; }
+.qview-opts li { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.qview-opts li span:nth-child(2) { flex: 1; }
+.qview-opts li.right { background: var(--right-soft); border-color: var(--right); }
+.qview-opts li.right .icon { color: var(--right); }
+.qview-opts .key { font-weight: 700; color: var(--ink-2); }
