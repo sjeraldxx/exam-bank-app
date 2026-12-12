@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { Confidence, Letter } from '../domain/types'
 import { newId } from '../events/log'
 import { abandon, answer, answeredCount, canEnd, finish, flushAttempts, markConfused, next, rateConfidence, remainingSeconds, type SessionState } from '../session/engine'
+import { MediaImage } from './MediaImage'
 import { useApp } from './state'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
@@ -108,7 +109,15 @@ export function Quiz() {
       </div>
       <div class="bar thin"><span style={{ width: `${(answeredCount(s) / cfg.questions.length) * 100}%` }} /></div>
 
+      {q.case && data!.cases.get(q.case) && (
+        <details class="case" open>
+          <summary>{data!.cases.get(q.case)!.title || 'Case'}</summary>
+          <p>{data!.cases.get(q.case)!.text}</p>
+          {data!.cases.get(q.case)!.media.map((m) => <MediaImage key={m} path={m} />)}
+        </details>
+      )}
       <p class="meta">{q.topic}{!isVerified && <span class="badge">Unchecked</span>}</p>
+      {q.media.map((m) => <MediaImage key={m} path={m} />)}
       <p class="stem" data-testid="stem">{q.stem}</p>
 
       <div class="options">

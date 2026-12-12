@@ -233,3 +233,17 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 16px; }
 .card h3 { margin-top: 0; }
 code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+
+/* Images and cases */
+.media { margin: 0 0 14px; }
+.media-open { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #000; overflow: hidden; cursor: zoom-in; }
+.media img { display: block; width: 100%; max-height: 52vh; object-fit: contain; }
+.media-loading { height: 180px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.media figcaption { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.media figcaption a { color: inherit; }
+.viewer { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .94); display: flex; align-items: center; justify-content: center; touch-action: pinch-zoom; }
+.viewer img { max-width: 100vw; max-height: 100dvh; object-fit: contain; touch-action: pinch-zoom; }
+.viewer-close { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 14px; background: rgba(255, 255, 255, .15); color: #fff; border: 0; border-radius: 99px; padding: 8px 16px; font-weight: 600; }
+.case { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--amber); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px; }
+.case summary { font-weight: 700; cursor: pointer; }
+.case p { font-family: var(--serif); font-size: 18px; line-height: 1.5; margin: 8px 0 0; white-space: pre-wrap; }

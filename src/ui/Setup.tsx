@@ -22,6 +22,7 @@ export function Setup() {
   const [courses, setCourses] = useState<string[]>([])
   const [topics, setTopics] = useState<string[]>([])
   const [bloom, setBloom] = useState<'any' | 'lower' | 'higher'>('any')
+  const [qtypes, setQtypes] = useState<('image' | 'case')[]>([])
   const [count, setCount] = useState(20)
   const [fixed, setFixed] = useState(false)
   const [mode, setMode] = useState<'tutor' | 'exam'>('tutor')
@@ -31,9 +32,9 @@ export function Setup() {
   const visibleTopics = [...new Set(d.bank.filter((q) => !subjects.length || subjects.includes(q.subject)).map((q) => q.topic))].sort()
 
   const scope: Scope = kind === 'filter'
-    ? { kind, subjects, courses, topics: topics.filter((t) => visibleTopics.includes(t)), bloom: bloom === 'any' ? undefined : bloom }
+    ? { kind, subjects, courses, topics: topics.filter((t) => visibleTopics.includes(t)), bloom: bloom === 'any' ? undefined : bloom, qtypes }
     : { kind }
-  const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, now: now(), rand: () => 0.5 }
+  const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, now: now(), rand: () => 0.5, hasMedia: (p: string) => d.media.has(p) }
   const poolSize = useMemo(() => selectQuestions(d.bank, scope, Number.MAX_SAFE_INTEGER, ctx).length, [JSON.stringify(scope), d])
   const size = Math.min(count, poolSize)
 
@@ -97,6 +98,15 @@ export function Setup() {
               ))}
             </fieldset>
           )}
+          <fieldset class="chips">
+            <legend>Question type</legend>
+            {([['image', 'Image questions'], ['case', 'Case sets']] as const).map(([k, label]) => (
+              <label key={k} class={qtypes.includes(k) ? 'chip on' : 'chip'}>
+                <input type="checkbox" checked={qtypes.includes(k)} onChange={() => toggle(qtypes, k, setQtypes)} aria-label={label} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
           <fieldset class="seg">
             <legend>Thinking level</legend>
             {([['any', 'Any'], ['lower', 'Recall'], ['higher', 'Apply and analyze']] as const).map(([k, l]) => (

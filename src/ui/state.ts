@@ -1,7 +1,8 @@
 import { createContext } from 'preact'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { localDate } from '../domain/config'
-import type { CheckinEvent, Event, Question } from '../domain/types'
+import type { Case, Credit } from '../csv/cases'
+import type { CheckinEvent, Event, Question, Station } from '../domain/types'
 import { verifiedOverlay } from '../events/log'
 import type { Scope } from '../session/select'
 import type { SessionConfig, SessionState } from '../session/engine'
@@ -32,6 +33,11 @@ export interface Data {
   pairs: { a: string; b: string; count: number }[]
   todayCheckin?: CheckinEvent
   today: string
+  cases: Map<string, Case>
+  credits: Map<string, Credit>
+  /** Image paths stored on this device. */
+  media: Set<string>
+  stations: Station[]
 }
 
 export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
@@ -70,7 +76,9 @@ export function guessDevice(): string {
   return 'browser'
 }
 
-function derive(bank: Question[], events: Event[], settings: Settings, now: Date): Data {
+interface Extra { cases: Case[]; credits: Map<string, Credit>; media: Set<string>; stations: Station[] }
+
+function derive(bank: Question[], events: Event[], settings: Settings, now: Date, extra: Extra): Data {
   const overlay = verifiedOverlay(events)
   const b = bank.map((q) => (overlay.has(q.id) ? { ...q, verified: overlay.get(q.id)! } : q))
   const known = new Set(b.map((q) => q.id))
@@ -90,6 +98,10 @@ function derive(bank: Question[], events: Event[], settings: Settings, now: Date
     pairs: confusionPairs(b, events),
     todayCheckin,
     today,
+    cases: new Map(extra.cases.map((c) => [c.id, c])),
+    credits: extra.credits,
+    media: extra.media,
+    stations: extra.stations,
   }
 }
 
@@ -106,13 +118,16 @@ export function useAppState(deps: Deps): AppCtx {
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
-    const [bank, events, settings] = await Promise.all([deps.store.getQuestions(), deps.store.getEvents(), deps.store.getSettings()])
+    const [bank, events, settings, cases, credits, mediaIdx, stations] = await Promise.all([
+      deps.store.getQuestions(), deps.store.getEvents(), deps.store.getSettings(),
+      deps.store.getCases(), deps.store.getCredits(), deps.store.mediaIndex(), deps.store.getStations(),
+    ])
     if (!settings.device) {
       settings.device = guessDevice()
       await deps.store.setSettings({ device: settings.device })
     }
     settingsRef.current = settings
-    setData(derive(bank, events, settings, now()))
+    setData(derive(bank, events, settings, now(), { cases, credits, media: new Set(mediaIdx.keys()), stations }))
   }, [deps.store])
 
   const github = useCallback(() => (settingsRef.current ? makeGitHub(settingsRef.current) : null), [])

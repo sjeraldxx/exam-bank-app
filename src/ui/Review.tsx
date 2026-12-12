@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks'
 import { localDate, parseLocalDate } from '../domain/config'
 import { isCorrect, reviewItems, startSession } from '../session/engine'
+import { MediaImage } from './MediaImage'
 import { useApp } from './state'
 
 export function whenText(due: Date, now: Date): string {
@@ -59,6 +60,7 @@ export function Review() {
           <ul class="missed" aria-label="Missed questions">
             {items.map(({ question: q, draft, correct }) => (
               <li key={q.id}>
+                {q.media.slice(0, 1).map((m) => <MediaImage key={m} path={m} />)}
                 <p class="stem small">{q.stem}</p>
                 <p class="yours">
                   {correct ? 'You guessed right: ' : draft.chosen ? `You chose: ${q.options[draft.chosen]}. ` : 'Time ran out. '}
