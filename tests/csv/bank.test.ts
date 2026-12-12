@@ -53,7 +53,7 @@ test('serialize round-trips', () => {
   const again = parseBank(serializeBank(qs), 'x', new Set()).questions
   expect(again.map(({ file, ...q }) => q)).toEqual(qs.map(({ file, ...q }) => q))
   expect(serializeBank(qs).split('\n')[0]).toBe(
-    'id,subject,course,topic,bloom,stem,a,b,c,d,e,answer,explanation,why_wrong,hook,contrast,source,verified,shuffle,type,media',
+    'id,subject,course,topic,bloom,stem,a,b,c,d,e,answer,explanation,why_wrong,hook,contrast,source,verified,shuffle,type,media,case',
   )
 })
 
@@ -90,4 +90,33 @@ test('stable ids are always six lowercase letters or digits', async () => {
     expect(id).toMatch(/^PHARMA-[a-z0-9]{6}$/)
     taken.add(id)
   }
+})
+
+test('v1 file still parses and gains empty media/case', () => {
+  const r = parseBank(fx('valid.csv'), 'x', new Set())
+  expect(r.errors).toEqual([])
+  expect(r.questions[0]).toMatchObject({ type: 'mcq', media: [], case: '' })
+  expect(serializeBank(r.questions).split('\n')[0].split(',')).toHaveLength(22)
+})
+
+test('parses v1.1 media lists, types and cases', () => {
+  const r = parseBank(fx('v11.csv'), 'x', new Set())
+  expect(r.errors).toEqual([])
+  expect(r.questions[0]).toMatchObject({ type: 'image_mcq', media: ['media/im/ecg-inferior-stemi.jpg'] })
+  expect(r.questions[1].media).toEqual(['media/path/kidney.jpg', 'media/path/kidney-zoom.jpg'])
+  expect(r.questions.slice(2).map((q) => q.case)).toEqual(['CASE-acs-1', 'CASE-acs-1', 'CASE-acs-1'])
+  const again = parseBank(serializeBank(r.questions), 'x', new Set())
+  expect(again.questions.map(({ file, ...q }) => q)).toEqual(r.questions.map(({ file, ...q }) => q))
+})
+
+test('image question without media, unknown type, or media outside media/ are errors', () => {
+  const lines = fx('v11.csv').trim().split('\n')
+  const bad = [
+    lines[0],
+    lines[1].replace(',media/im/ecg-inferior-stemi.jpg,', ',,'),
+    lines[2].replace(',image_mcq,', ',video,'),
+    lines[1].replace('media/im/ecg-inferior-stemi.jpg', '../secrets.jpg'),
+  ].join('\n')
+  const r = parseBank(bad, 'x', new Set())
+  expect(r.errors.map((e) => e.column)).toEqual(['media', 'type', 'media'])
 })

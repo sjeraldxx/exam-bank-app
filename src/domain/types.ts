@@ -3,6 +3,8 @@ export const LETTERS: Letter[] = ['A', 'B', 'C', 'D', 'E']
 export type SubjectCode =
   | 'BIOCHEM' | 'ANAT' | 'PHYSIO' | 'PATH' | 'PHARMA' | 'MICRO'
   | 'LEGMED' | 'PEDIA' | 'OB' | 'IM' | 'SURG' | 'PCM'
+export type QuestionType = 'mcq' | 'image_mcq' | 'case_q'
+export const QUESTION_TYPES: QuestionType[] = ['mcq', 'image_mcq', 'case_q']
 export type Bloom = 'remember' | 'understand' | 'apply' | 'analyze' | 'evaluate' | 'create'
 
 export interface Question {
@@ -21,8 +23,11 @@ export interface Question {
   source: string
   verified: boolean
   shuffle: boolean
-  type: 'mcq'
-  media: string
+  type: QuestionType
+  /** Paths under media/ in the data repo. */
+  media: string[]
+  /** Case id; questions sharing it form a case set, in file row order. */
+  case: string
   file: string
 }
 

@@ -1,0 +1,6 @@
+id,subject,course,topic,bloom,stem,a,b,c,d,e,answer,explanation,why_wrong,hook,contrast,source,verified,shuffle,type,media,case
+,IM,,ECG,apply,What does this ECG show?,Inferior STEMI,Anterior STEMI,Pericarditis,Normal ECG,,A,"ST elevation in II, III, aVF.",,,,,N,Y,image_mcq,media/im/ecg-inferior-stemi.jpg,
+,PATH,,Histology,understand,Identify the tissue.,Liver,Kidney,Spleen,Lung,,B,Glomeruli visible.,,,,,N,Y,image_mcq,media/path/kidney.jpg|media/path/kidney-zoom.jpg,
+,IM,,Acute coronary syndrome,apply,What is the first test?,12-lead ECG,Chest X-ray,Troponin,Echocardiogram,,A,ECG within 10 minutes.,,,,,N,Y,case_q,,CASE-acs-1
+,IM,,Acute coronary syndrome,apply,"The ECG shows ST elevation in II, III, aVF. Next step?",Aspirin and reperfusion,Discharge,Stress test,Repeat ECG tomorrow,,A,Time is muscle.,,,,,N,Y,case_q,,CASE-acs-1
+,IM,,Acute coronary syndrome,analyze,Six hours later he is hypotensive with clear lungs. Most likely cause?,Right ventricular infarction,Pulmonary edema,Septic shock,Anaphylaxis,,A,Inferior MI with RV involvement.,,,,,N,Y,case_q,,CASE-acs-1

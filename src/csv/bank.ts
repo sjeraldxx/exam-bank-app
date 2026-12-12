@@ -1,10 +1,10 @@
 import Papa from 'papaparse'
 import { BLOOMS, SUBJECT_CODES } from '../domain/config'
-import { LETTERS, type Bloom, type Letter, type Question, type SubjectCode } from '../domain/types'
+import { LETTERS, QUESTION_TYPES, type Bloom, type Letter, type Question, type QuestionType, type SubjectCode } from '../domain/types'
 
 export const HEADER = [
   'id', 'subject', 'course', 'topic', 'bloom', 'stem', 'a', 'b', 'c', 'd', 'e', 'answer',
-  'explanation', 'why_wrong', 'hook', 'contrast', 'source', 'verified', 'shuffle', 'type', 'media',
+  'explanation', 'why_wrong', 'hook', 'contrast', 'source', 'verified', 'shuffle', 'type', 'media', 'case',
 ] as const
 const REQUIRED = ['subject', 'topic', 'bloom', 'stem', 'a', 'b', 'c', 'd', 'answer', 'explanation']
 
@@ -128,6 +128,12 @@ export function parseBank(
     for (const l of LETTERS) if (g(l.toLowerCase())) options[l] = g(l.toLowerCase())
     const answer = g('answer').toUpperCase() as Letter
     if (!LETTERS.includes(answer) || !options[answer]) return err('answer', `Answer "${g('answer')}" is not one of the options`)
+    const type = (g('type').toLowerCase() || 'mcq') as QuestionType
+    if (!QUESTION_TYPES.includes(type)) return err('type', `Unknown question type "${g('type')}"`)
+    const media = g('media').split('|').map((m) => m.trim()).filter(Boolean)
+    const badMedia = media.find((m) => !/^media\/[^\s]+$/.test(m) || m.includes('..'))
+    if (badMedia) return err('media', `Image path must start with media/ (got "${badMedia}")`)
+    if (type === 'image_mcq' && !media.length) return err('media', 'Image questions need at least one image path')
     let id = g('id')
     if (id && taken.has(id) && questions.some((q) => q.id === id)) return err('id', `Duplicate id ${id} in file`)
     if (!id) {
@@ -139,7 +145,7 @@ export function parseBank(
       id, subject, course: g('course'), topic: g('topic'), bloom, stem: g('stem'), options, answer,
       explanation: g('explanation'), whyWrong: parseWhyWrong(g('why_wrong')), hook: g('hook'),
       contrast: g('contrast'), source: g('source'), verified: flag(g('verified'), false),
-      shuffle: flag(g('shuffle'), true), type: 'mcq', media: g('media'), file,
+      shuffle: flag(g('shuffle'), true), type, media, case: g('case'), file,
     })
   })
   return { questions, errors, assignedIds }
@@ -150,7 +156,7 @@ export function serializeBank(questions: Question[]): string {
     q.id, q.subject, q.course, q.topic, q.bloom, q.stem,
     q.options.A ?? '', q.options.B ?? '', q.options.C ?? '', q.options.D ?? '', q.options.E ?? '',
     q.answer, q.explanation, formatWhyWrong(q.whyWrong), q.hook, q.contrast, q.source,
-    q.verified ? 'Y' : 'N', q.shuffle ? 'Y' : 'N', q.type, q.media,
+    q.verified ? 'Y' : 'N', q.shuffle ? 'Y' : 'N', q.type, q.media.join('|'), q.case,
   ])
   return Papa.unparse({ fields: [...HEADER], data }, { newline: '\n' }) + '\n'
 }
