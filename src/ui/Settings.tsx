@@ -46,7 +46,7 @@ export function Settings() {
 
   const appUrl = typeof location !== 'undefined' ? location.origin + location.pathname : 'https://sjeraldxx.github.io/exam-bank-app/'
   return (
-    <section class="settings">
+    <section class="settings settings-grid">
       <div class="card">
         <h3>You & study</h3>
         <label class="field">

@@ -78,6 +78,8 @@ export function Progress() {
   return (
     <section class="progress">
       <h2>Progress</h2>
+      <div class="prog-top">
+      <div class="prog-stats">
       <div class="seg tabs" role="tablist">
         {(['week', 'month', 'year'] as const).map((p) => (
           <label key={p} class={period === p ? 'on' : ''}>
@@ -110,6 +112,8 @@ export function Progress() {
       </div>
       <p class="legend"><span>Bars: questions answered</span><span>Dashed line: your goal</span><span>Red: lock-in goal missed</span></p>
 
+      </div>
+      <div class="prog-side">
       <section aria-labelledby="weak-h" class="card">
       <h3 id="weak-h">Weak spots</h3>
       {weak.length === 0 && d.pairs.length === 0 ? (
@@ -170,6 +174,8 @@ export function Progress() {
         )
       })()}
 
+      </div>
+      </div>
       <section aria-labelledby="cov-h" class="coverage">
       <h3 id="cov-h">Coverage</h3>
       <p class="muted">{counts.mastered} mastered, {counts.in_progress} in progress, {counts.weak} weak, {counts.not_started} not started</p>

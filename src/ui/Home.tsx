@@ -196,6 +196,8 @@ export function Home() {
 
   return (
     <>
+      <div class="home-grid">
+      <div class="home-main">
       <header class="hello">
         <h2>{greeting(d.name, t)}</h2>
         <button class="quote" aria-label={`${quote.text}${quote.author ? ` — ${quote.author}` : ''}. Tap for another quote`} onClick={() => setQuoteOffset(quoteOffset + 1)}>
@@ -248,8 +250,11 @@ export function Home() {
         </button>
       </section>
       {hint && <p class="hint" role="status">{hint}</p>}
-
+      </div>
+      <div class="home-side">
       <WeekStrip onOpen={() => go('progress')} />
+      </div>
+      </div>
       {toast && <Toast cheer={toast} onClose={() => setToast(null)} />}
     </>
   )

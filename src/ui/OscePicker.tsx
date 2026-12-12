@@ -43,7 +43,7 @@ export function OscePicker() {
             <button class="btn ghost" disabled={!list.length} onClick={() => open(list[Math.floor(rand() * list.length)].id)}><Icon name="sparkle" size={18} />Random station</button>
           </div>
           {!list.length && <p class="muted">No stations for this ward yet.</p>}
-          <ul class="stations">
+          <ul class="stations grid">
             {list.map((s) => {
               const last = latest.get(s.id)
               return (
