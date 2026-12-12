@@ -13,7 +13,7 @@ const seed = async (store: any) => {
 }
 const start = async (chip: RegExp) => {
   fireEvent.click(await screen.findByRole('button', { name: /light day/i }))
-  fireEvent.click(await screen.findByRole('button', { name: /start a session/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /custom session/i }))
   fireEvent.click(screen.getByRole('radio', { name: /choose topics/i }))
   fireEvent.click(screen.getByRole('checkbox', { name: chip }))
 }

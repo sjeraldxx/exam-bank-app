@@ -18,7 +18,7 @@ test('lock-in check-in with a question goal writes a checkin event', async () =>
 async function startTutor(opts: { fixed?: boolean } = {}) {
   const ctx = await renderApp()
   fireEvent.click(await findBtn(/light day/i))
-  fireEvent.click(await findBtn(/start a session/i))
+  fireEvent.click(await findBtn(/custom session/i))
   fireEvent.click(screen.getByRole('radio', { name: /random/i }))
   fireEvent.input(screen.getByLabelText(/number of questions/i), { target: { value: '3' } })
   if (opts.fixed) fireEvent.click(screen.getByRole('checkbox', { name: /fixed set/i }))
@@ -65,7 +65,7 @@ test('a fixed set hides End until the last answer', async () => {
 test('an empty filter explains what to do instead of starting', async () => {
   await renderApp()
   fireEvent.click(await findBtn(/light day/i))
-  fireEvent.click(await findBtn(/start a session/i))
+  fireEvent.click(await findBtn(/custom session/i))
   fireEvent.click(screen.getByRole('radio', { name: /choose topics/i }))
   fireEvent.click(screen.getByRole('checkbox', { name: /pathology/i }))
   expect(screen.getByText('No questions match — try widening the filter.')).toBeTruthy()

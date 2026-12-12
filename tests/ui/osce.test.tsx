@@ -12,7 +12,7 @@ const seed = async (store: any) => {
 }
 const openPicker = async () => {
   fireEvent.click(await screen.findByRole('button', { name: /light day/i }))
-  fireEvent.click(await screen.findByRole('button', { name: /practice an osce station/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /^osce/i }))
 }
 const say = (text: string) => {
   fireEvent.input(screen.getByLabelText(/your question or action/i), { target: { value: text } })

@@ -56,7 +56,7 @@ function Shell({ deps }: { deps: Deps }) {
             </>
           )}
         </main>
-        {!inSession && (
+        {!inSession && !(data && !data.settings.welcomed && !data.name) && (
           <nav class="tabbar" aria-label="Sections">
             {TABS.map((t) => (
               <button key={t.route} class={tabRoute === t.route ? 'tab on' : 'tab'} aria-current={tabRoute === t.route ? 'page' : undefined} onClick={() => go(t.route)}>
