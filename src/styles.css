@@ -519,3 +519,17 @@ code { font-size: 14px; background: var(--surface-2); padding: 1px 5px; border-r
 @media (min-width: 900px) {
   .page { max-width: 1100px; }
 }
+
+/* ---- Responsive: two-pane quiz when held sideways ---- */
+@media (orientation: landscape) and (min-width: 640px) {
+  .quiz-panes.has-media { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .quiz-panes.has-media .quiz-media { position: sticky; top: 12px; max-height: calc(100dvh - 120px); overflow-y: auto; }
+  .quiz-panes.has-media .quiz-media .media img { max-height: calc(100dvh - 180px); }
+  .quiz-panes.no-media { max-width: 760px; margin: 0 auto; }
+  .quiz .quizbar, .quiz .bar.thin { max-width: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .quiz-panes.has-media .quiz-media { max-height: calc(100dvh - 90px); }
+  .quiz-panes.has-media .quiz-media .media img { max-height: calc(100dvh - 130px); }
+  .stem { font-size: 17px; }
+}

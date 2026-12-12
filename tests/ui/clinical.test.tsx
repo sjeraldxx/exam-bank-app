@@ -47,3 +47,12 @@ test('missing image shows a note instead of a broken picture', async () => {
   render(<Ctx.Provider value={ctx}><MediaImage path="media/im/nope.jpg" /></Ctx.Provider>)
   expect(await screen.findByText('Image not available offline yet — sync once online.')).toBeTruthy()
 })
+
+test('an image question groups the image and the question into two panes', async () => {
+  await renderApp({ bankFile: 'v11.csv', seed })
+  await start(/image questions/i)
+  fireEvent.click(screen.getByRole('button', { name: /^start/i }))
+  const img = await screen.findByRole('img', { name: /inferior stemi/i })
+  expect(img.closest('.quiz-panes.has-media .quiz-media')).toBeTruthy()
+  expect(screen.getByTestId('stem').closest('.quiz-body')).toBeTruthy()
+})

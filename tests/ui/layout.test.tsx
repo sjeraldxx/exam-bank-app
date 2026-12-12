@@ -31,3 +31,21 @@ describe('navigation names', () => {
     for (const n of ['Study', 'Progress', 'Bank', 'Settings']) expect(within(nav).getByRole('button', { name: n }).getAttribute('aria-label')).toBe(n)
   })
 })
+
+import { fireEvent } from '@testing-library/preact'
+import { installMedia as install2, setWide as rotate } from '../helpers/media'
+describe('rotation', () => {
+  it('keeps the current question and chosen answer when the screen changes shape', async () => {
+    install2(false)
+    const light = { kind: 'checkin', id: 'c1', at: new Date(2026, 11, 12, 8).toISOString(), device: 'phone', date: '2026-12-12', dayType: 'light' } as any
+    await renderApp({ events: [light] })
+    fireEvent.click(await screen.findByRole('button', { name: /continue studying/i }))
+    const stem = (await screen.findByTestId('stem')).textContent
+    const opt = screen.getAllByRole('button', { name: /^[A-E]\. / })[1]
+    fireEvent.click(opt)
+    act(() => rotate(true))
+    expect(screen.getByTestId('stem').textContent).toBe(stem)
+    expect(screen.getAllByRole('button', { name: /^[A-E]\. / }).some((b) => b.getAttribute('aria-pressed') === 'true')).toBe(true)
+    expect(screen.getByText(/how sure were you/i)).toBeTruthy()
+  })
+})

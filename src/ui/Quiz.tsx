@@ -88,6 +88,7 @@ export function Quiz() {
     setNote('')
   }
   const isVerified = data!.bank.find((x) => x.id === q.id)?.verified ?? q.verified
+  const hasMedia = q.media.length > 0 || !!(q.case && data!.cases.get(q.case))
   const toggleVerified = () => record([{ kind: 'verify', id: newId(), at: now().toISOString(), device: cfg.device, qid: q.id, verified: !isVerified }])
 
   return (
@@ -110,6 +111,8 @@ export function Quiz() {
       </div>
       <div class="bar thin"><span style={{ width: `${(answeredCount(s) / cfg.questions.length) * 100}%` }} /></div>
 
+      <div class={`quiz-panes ${hasMedia ? 'has-media' : 'no-media'}`}>
+      {hasMedia && <div class="quiz-media">
       {q.case && data!.cases.get(q.case) && (
         <details class="case" open>
           <summary>{data!.cases.get(q.case)!.title || 'Case'}</summary>
@@ -117,8 +120,10 @@ export function Quiz() {
           {data!.cases.get(q.case)!.media.map((m) => <MediaImage key={m} path={m} />)}
         </details>
       )}
-      <p class="meta">{q.topic}{!isVerified && <span class="badge">Unchecked</span>}</p>
       {q.media.map((m) => <MediaImage key={m} path={m} />)}
+      </div>}
+      <div class="quiz-body">
+      <p class="meta">{q.topic}{!isVerified && <span class="badge">Unchecked</span>}</p>
       <p class="stem" data-testid="stem">{q.stem}</p>
 
       <div class="options">
@@ -181,6 +186,8 @@ export function Quiz() {
       <div class="row end">
         {reveal && !last && <button class="primary" onClick={goNext}>Next question</button>}
         {showFinish && <button class="primary" onClick={() => void end('finish')}>Finish</button>}
+      </div>
+      </div>
       </div>
     </section>
   )
