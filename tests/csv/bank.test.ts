@@ -81,3 +81,13 @@ test('duplicates against the bank are found by id or near-identical stem', async
   expect(r.fresh).toEqual([])
   expect(r.duplicates).toHaveLength(3)
 })
+
+test('stable ids are always six lowercase letters or digits', async () => {
+  const { stableId } = await import('../../src/csv/bank')
+  const taken = new Set<string>()
+  for (let i = 0; i < 500; i++) {
+    const id = stableId('PHARMA', `Question number ${i} about digoxin toxicity?`, taken)
+    expect(id).toMatch(/^PHARMA-[a-z0-9]{6}$/)
+    taken.add(id)
+  }
+})

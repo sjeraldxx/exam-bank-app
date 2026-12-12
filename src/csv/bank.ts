@@ -43,7 +43,7 @@ export function stableId(subject: SubjectCode, stem: string, taken: Set<string>)
     let s = ''
     for (let i = 0; i < 6; i++) {
       s += ID_CHARS[h % ID_CHARS.length]
-      h = Math.floor(h / ID_CHARS.length) ^ fnv1a(s)
+      h = (Math.floor(h / ID_CHARS.length) ^ fnv1a(s)) >>> 0
     }
     const id = `${subject}-${s}`
     if (!taken.has(id)) return id
