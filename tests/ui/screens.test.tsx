@@ -23,7 +23,7 @@ test('progress shows the current week range and goal vs done', async () => {
 test('importing a plexus csv asks for a subject and previews 3 items with no errors', async () => {
   await renderApp({ withBank: false })
   await screen.findByText(/your bank is empty/i)
-  tab(/^add$/i)
+  tab(/^bank$/i)
   const input = screen.getByLabelText(/choose a file/i) as HTMLInputElement
   const file = new File([fx('plexus.csv')], 'sample-week.csv', { type: 'text/csv' })
   Object.defineProperty(input, 'files', { value: [file] })
@@ -55,7 +55,7 @@ test('weak spots can be copied for Claude', async () => {
 test('importing questions already in the bank flags them as duplicates', async () => {
   await renderApp()
   await screen.findByText(/what kind of day/i)
-  tab(/^add$/i)
+  tab(/^bank$/i)
   const input = screen.getByLabelText(/choose a file/i) as HTMLInputElement
   Object.defineProperty(input, 'files', { value: [new File([fx('valid.csv')], 'again.csv', { type: 'text/csv' })] })
   fireEvent.change(input)

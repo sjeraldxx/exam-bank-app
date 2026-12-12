@@ -5,35 +5,39 @@ import { Setup } from './ui/Setup'
 import { Quiz } from './ui/Quiz'
 import { Review } from './ui/Review'
 import { Progress } from './ui/Progress'
-import { Import } from './ui/Import'
+import { Bank } from './ui/Bank'
+import { Icon, type IconName } from './ui/Icon'
 import { Settings } from './ui/Settings'
 import { OscePicker } from './ui/OscePicker'
 import { OsceStation } from './ui/OsceStation'
 import { Welcome } from './ui/Welcome'
 import { useEffect, useState } from 'preact/hooks'
 
-const TABS: { route: Route; label: string }[] = [
-  { route: 'home', label: 'Study' },
-  { route: 'progress', label: 'Progress' },
-  { route: 'import', label: 'Add' },
-  { route: 'settings', label: 'Settings' },
+const TABS: { route: Route; label: string; icon: IconName }[] = [
+  { route: 'home', label: 'Study', icon: 'study' },
+  { route: 'progress', label: 'Progress', icon: 'progress' },
+  { route: 'bank', label: 'Bank', icon: 'bank' },
+  { route: 'settings', label: 'Settings', icon: 'settings' },
 ]
 
 function Shell({ deps }: { deps: Deps }) {
   const app = useAppState(deps)
   const { route, data, go, session } = app
   const inSession = route === 'quiz' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
-  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station'].includes(route) ? 'home' : route
+  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
   return (
     <Ctx.Provider value={app}>
       <div class="app">
         <header class="topbar">
-          <h1>Exam Bank</h1>
+          <h1 class="brand">Exam Bank</h1>
           {data && route !== 'settings' && !data.settings.token && (
-            <button class="sync-hint" onClick={() => go('settings')}>Not synced: add token</button>
+            <button class="sync-pill" onClick={() => go('settings')}><Icon name="sync" size={16} />Not synced: add token</button>
           )}
           {data?.settings.token && route !== 'settings' && data.settings.lastSyncError && (
-            <button class="sync-hint warn" onClick={() => go('settings')}>Not synced — tap to fix</button>
+            <button class="sync-pill warn" onClick={() => go('settings')}><Icon name="sync" size={16} />Not synced — tap to fix</button>
+          )}
+          {data?.settings.token && !data.settings.lastSyncError && route === 'home' && (
+            <span class={app.syncing ? 'sync-pill quiet spin' : 'sync-pill quiet'}><Icon name="sync" size={16} />{app.syncing ? 'Syncing…' : 'Synced'}</span>
           )}
         </header>
         <main class="page">
@@ -45,7 +49,7 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'quiz' && !session && <Home />}
               {route === 'review' && <Review />}
               {route === 'progress' && <Progress />}
-              {route === 'import' && <Import />}
+              {(route === 'import' || route === 'bank') && <Bank />}
               {route === 'settings' && <Settings />}
               {route === 'osce' && <OscePicker />}
               {route === 'osce-station' && <OsceStation />}
@@ -56,7 +60,8 @@ function Shell({ deps }: { deps: Deps }) {
           <nav class="tabbar" aria-label="Sections">
             {TABS.map((t) => (
               <button key={t.route} class={tabRoute === t.route ? 'tab on' : 'tab'} aria-current={tabRoute === t.route ? 'page' : undefined} onClick={() => go(t.route)}>
-                {t.label}
+                <Icon name={t.icon} size={22} />
+                <span>{t.label}</span>
               </button>
             ))}
           </nav>
