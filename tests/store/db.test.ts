@@ -41,3 +41,42 @@ test('an active session survives a restart', async () => {
   await s.setActiveSession(null)
   expect(await s.getActiveSession()).toBeNull()
 })
+
+test('a version 1 database upgrades without losing questions or events', async () => {
+  const { openDB } = await import('idb')
+  const name = `upgrade-${Date.now()}`
+  const v1 = await openDB(name, 1, {
+    upgrade(d) {
+      d.createObjectStore('questions', { keyPath: 'id' }).createIndex('file', 'file')
+      d.createObjectStore('events', { keyPath: 'id' })
+      d.createObjectStore('outbox', { keyPath: 'id' })
+      d.createObjectStore('kv')
+    },
+  })
+  await v1.put('questions', q({ id: 'KEEP-1' }))
+  await v1.put('events', att('KEEP-1', '2026-12-01T00:00:00Z', true))
+  v1.close()
+  const s = await openStore(name)
+  expect((await s.getQuestions()).map((x) => x.id)).toEqual(['KEEP-1'])
+  expect(await s.getEvents()).toHaveLength(1)
+  expect(await s.getStations()).toEqual([])
+})
+
+test('media, cases, credits and stations round-trip', async () => {
+  const s = await fresh()
+  await s.putMedia('media/im/a.jpg', 'sha1', new Blob(['x'], { type: 'image/jpeg' }))
+  expect((await s.mediaIndex()).get('media/im/a.jpg')).toBe('sha1')
+  expect(await s.getMedia('media/im/a.jpg')).not.toBeNull()
+  await s.deleteMedia('media/im/a.jpg')
+  expect(await s.getMedia('media/im/a.jpg')).toBeNull()
+  await s.putCases('cases/im.csv', [{ id: 'C1', title: 't', text: 'x', media: [], file: 'cases/im.csv' }])
+  await s.putCases('cases/im.csv', [{ id: 'C2', title: 't', text: 'y', media: [], file: 'cases/im.csv' }])
+  expect((await s.getCases()).map((c) => c.id)).toEqual(['C2'])
+  await s.setCredits(new Map([['media/im/a.jpg', { file: 'media/im/a.jpg', title: 't', author: 'a', license: 'CC0', licenseUrl: '', sourceUrl: '', retrieved: '' }]]))
+  expect((await s.getCredits()).get('media/im/a.jpg')?.author).toBe('a')
+  const st = { id: 'im-1', file: 'osce/im/im-1.json' } as any
+  await s.replaceStationFile('osce/im/im-1.json', st)
+  expect((await s.getStations()).map((x) => x.id)).toEqual(['im-1'])
+  await s.replaceStationFile('osce/im/im-1.json', null)
+  expect(await s.getStations()).toEqual([])
+})

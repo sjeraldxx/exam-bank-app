@@ -1,6 +1,7 @@
 import { openDB, type IDBPDatabase } from 'idb'
 import { EXAM_SECONDS_DEFAULT } from '../domain/config'
-import type { Event, Question } from '../domain/types'
+import type { Case, Credit } from '../csv/cases'
+import type { Event, Question, Station } from '../domain/types'
 
 export interface Settings {
   token?: string
@@ -26,19 +27,44 @@ export interface Store {
   setSettings(p: Partial<Settings>): Promise<void>
   getActiveSession(): Promise<unknown | null>
   setActiveSession(s: unknown | null): Promise<void>
+  getActiveStation(): Promise<unknown | null>
+  setActiveStation(s: unknown | null): Promise<void>
+  getCases(): Promise<Case[]>
+  putCases(file: string, cases: Case[]): Promise<void>
+  getCredits(): Promise<Map<string, Credit>>
+  setCredits(c: Map<string, Credit>): Promise<void>
+  getStations(): Promise<Station[]>
+  replaceStationFile(file: string, station: Station | null): Promise<void>
+  putMedia(path: string, sha: string, blob: Blob): Promise<void>
+  getMedia(path: string): Promise<Blob | null>
+  mediaIndex(): Promise<Map<string, string>>
+  deleteMedia(path: string): Promise<void>
 }
 
 const sortByAt = (a: Event, b: Event) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1)
 
 export async function openStore(name = 'exam-bank'): Promise<Store> {
-  const db: IDBPDatabase = await openDB(name, 1, {
-    upgrade(d) {
-      d.createObjectStore('questions', { keyPath: 'id' }).createIndex('file', 'file')
-      d.createObjectStore('events', { keyPath: 'id' })
-      d.createObjectStore('outbox', { keyPath: 'id' })
-      d.createObjectStore('kv')
+  const db: IDBPDatabase = await openDB(name, 2, {
+    upgrade(d, oldVersion) {
+      if (oldVersion < 1) {
+        d.createObjectStore('questions', { keyPath: 'id' }).createIndex('file', 'file')
+        d.createObjectStore('events', { keyPath: 'id' })
+        d.createObjectStore('outbox', { keyPath: 'id' })
+        d.createObjectStore('kv')
+      }
+      if (oldVersion < 2) {
+        d.createObjectStore('cases', { keyPath: 'id' }).createIndex('file', 'file')
+        d.createObjectStore('stations', { keyPath: 'id' }).createIndex('file', 'file')
+        d.createObjectStore('media') // key: path → { sha, blob }
+      }
     },
   })
+  const replaceByFile = async (storeName: 'cases' | 'stations', file: string, items: { id: string }[]) => {
+    const tx = db.transaction(storeName, 'readwrite')
+    const old = (await tx.store.index('file').getAllKeys(file)) as string[]
+    const keep = new Set(items.map((x) => x.id))
+    await Promise.all([...old.filter((k) => !keep.has(k)).map((k) => tx.store.delete(k)), ...items.map((x) => tx.store.put({ ...x, file })), tx.done])
+  }
   return {
     getQuestions: () => db.getAll('questions'),
     async putQuestions(qs) {
@@ -72,6 +98,43 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
     },
     async getSettings() {
       return { ...DEFAULT_SETTINGS, ...((await db.get('kv', 'settings')) ?? {}) }
+    },
+    getCases: () => db.getAll('cases'),
+    putCases: (file, cases) => replaceByFile('cases', file, cases),
+    async getCredits() {
+      const rows = ((await db.get('kv', 'credits')) ?? []) as Credit[]
+      return new Map(rows.map((c) => [c.file, c]))
+    },
+    async setCredits(c) {
+      await db.put('kv', [...c.values()], 'credits')
+    },
+    getStations: () => db.getAll('stations'),
+    replaceStationFile: (file, station) => replaceByFile('stations', file, station ? [station] : []),
+    async putMedia(path, sha, blob) {
+      await db.put('media', { sha, blob }, path)
+    },
+    async getMedia(path) {
+      return ((await db.get('media', path)) as { blob: Blob } | undefined)?.blob ?? null
+    },
+    async mediaIndex() {
+      const tx = db.transaction('media')
+      const out = new Map<string, string>()
+      let cur = await tx.store.openCursor()
+      while (cur) {
+        out.set(String(cur.key), (cur.value as { sha: string }).sha)
+        cur = await cur.continue()
+      }
+      return out
+    },
+    async deleteMedia(path) {
+      await db.delete('media', path)
+    },
+    async getActiveStation() {
+      return (await db.get('kv', 'station')) ?? null
+    },
+    async setActiveStation(st) {
+      if (st === null) await db.delete('kv', 'station')
+      else await db.put('kv', st, 'station')
     },
     async getActiveSession() {
       return (await db.get('kv', 'session')) ?? null

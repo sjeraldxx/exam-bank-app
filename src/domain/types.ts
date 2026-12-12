@@ -50,3 +50,43 @@ export type SessionEvent = {
 export type VerifyEvent = { kind: 'verify'; id: string; at: string; device: string; qid: string; verified: boolean }
 export type FlagEvent = { kind: 'flag'; id: string; at: string; device: string; qid: string; note: string }
 export type Event = AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent
+
+// ── OSCE (phase 3) ──────────────────────────────────────────────
+export type Ward = 'IM' | 'PEDIA' | 'OB' | 'SURG' | 'FCM' | 'PSYCH'
+export const WARDS: Ward[] = ['IM', 'PEDIA', 'OB', 'SURG', 'FCM', 'PSYCH']
+export type StationType = 'history' | 'pe' | 'data' | 'management' | 'counseling'
+export const STATION_TYPES: StationType[] = ['history', 'pe', 'data', 'management', 'counseling']
+export type Commonness = 'common' | 'uncommon' | 'rare'
+export const COMMONNESS: Commonness[] = ['common', 'uncommon', 'rare']
+export type Section = 'history' | 'pe' | 'data' | 'assessment' | 'plan' | 'counseling' | 'communication'
+export const SECTIONS: Section[] = ['history', 'pe', 'data', 'assessment', 'plan', 'counseling', 'communication']
+/** Sections the scripted patient reveals when asked; the rest are self-checked after the write-up. */
+export const REVEALABLE: Section[] = ['history', 'pe', 'data']
+
+export interface StationItem {
+  id: string
+  section: Section
+  label: string
+  critical: boolean
+  triggers: string[]
+  response: string
+  media: string[]
+}
+export interface Station {
+  id: string
+  ward: Ward
+  type: StationType
+  commonness: Commonness
+  title: string
+  minutes: number
+  brief: string
+  patient: { name: string; age: number; sex: 'M' | 'F'; opening: string; demeanor: string }
+  items: StationItem[]
+  fallback: string
+  expected: { assessment: string[]; plan: string[] }
+  teaching: string
+  media: string[]
+  sources: string
+  verified: boolean
+  file: string
+}
