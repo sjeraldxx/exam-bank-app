@@ -333,5 +333,231 @@
   "Has he taken any medicines?",
   "Any kidney disease in the family?",
   "Are his vaccines complete, and any TB at home?"
+ ],
+ "ob-pph-mgmt-01": [
+  "Call for help and check ABC",
+  "Vital signs please",
+  "How much blood loss so far?",
+  "Insert two large-bore IV lines and crossmatch",
+  "Palpate the uterus",
+  "Is the placenta complete?",
+  "Inspect the perineum and cervix for tears",
+  "Was oxytocin given after delivery?",
+  "Check the bladder"
+ ],
+ "ob-first-prenatal-history-01": [
+  "When was your last menstrual period?",
+  "Are your periods regular? Any contraceptives?",
+  "Did you do a pregnancy test?",
+  "How many pregnancies have you had before?",
+  "Any complications in your previous pregnancies?",
+  "Any bleeding, pain or vomiting now?",
+  "Do you have any illnesses or take medicines?",
+  "Does anyone in your family have diabetes, or twins?",
+  "Do you smoke or drink, and do you feel safe at home?",
+  "Have you had tetanus shots before?"
+ ],
+ "ob-labor-partograph-data-01": [
+  "What were the internal exam findings over time?",
+  "How are the contractions?",
+  "What is the station and position?",
+  "Are the membranes ruptured? What color is the fluid?",
+  "What is the fetal heart rate?",
+  "Maternal vitals and bladder?",
+  "What is the estimated fetal weight and pelvis?"
+ ],
+ "ob-ectopic-history-01": [
+  "Where is the pain and when did it start?",
+  "When was your last menstrual period?",
+  "How much vaginal bleeding?",
+  "Any shoulder pain or fainting?",
+  "Have you had a pelvic infection or STI before?",
+  "Any previous ectopic or pelvic surgery?",
+  "Are you using any contraception?",
+  "Any urinary or bowel symptoms?",
+  "Have you been pregnant before?"
+ ],
+ "ob-family-planning-counseling-01": [
+  "Do you want more children in the future?",
+  "What methods have you used before?",
+  "Are you breastfeeding only, and has your period returned?",
+  "Do you have high blood pressure, migraine or blood clots?",
+  "What does your husband think?",
+  "Do you have any worries about these methods?"
+ ],
+ "ob-gdm-data-01": [
+  "What are the OGTT results?",
+  "Any diabetes in your family or a big baby before?",
+  "Are you very thirsty or urinating often?",
+  "What is her BP and urinalysis?",
+  "Any ultrasound for fetal growth?",
+  "Do we have an HbA1c?"
+ ],
+ "ob-speculum-via-pe-01": [
+  "Explain the procedure and ask for consent with a chaperone",
+  "Any bleeding after sex or discharge? Ever had a Pap smear?",
+  "Place her in lithotomy and drape",
+  "Inspect the external genitalia",
+  "Insert the speculum and visualize the cervix",
+  "Inspect the cervix first",
+  "Apply 5% acetic acid and wait one minute",
+  "Remove the speculum"
+ ],
+ "surg-trauma-primary-survey-mgmt-01": [
+  "Check the airway with c-spine protection",
+  "Assess breathing: chest rise, breath sounds and trachea",
+  "Do a needle decompression and chest tube",
+  "Assess circulation: pulse, BP and bleeding",
+  "Insert two large-bore IVs and give warm fluids",
+  "Do a FAST scan and check the pelvis",
+  "Assess disability: GCS and pupils",
+  "Expose him fully and log-roll"
+ ],
+ "surg-breast-lump-history-01": [
+  "When did you first notice the lump?",
+  "Is the lump painful?",
+  "Any nipple discharge or change?",
+  "Any changes in the skin of the breast?",
+  "Any lumps in the armpit?",
+  "Are you still having periods? When was your first period?",
+  "Do you have children? Did you breastfeed?",
+  "Have you used hormones or contraceptive pills?",
+  "Any breast or ovarian cancer in your family?",
+  "Any weight loss, bone pain or cough?"
+ ],
+ "surg-inguinal-hernia-pe-01": [
+  "Explain the exam and ask for consent",
+  "Ask him to stand and inspect both groins",
+  "Ask him to cough and feel for an impulse",
+  "Lie him down and see if it reduces",
+  "Do the deep ring occlusion test",
+  "Find its relation to the pubic tubercle",
+  "Examine the scrotum and testes",
+  "Is it tender or tense?",
+  "Examine the other side and the abdomen",
+  "Any chronic cough, constipation or straining to urinate?"
+ ],
+ "surg-burns-mgmt-01": [
+  "Check the airway for inhalation injury",
+  "Assess breathing and SpO2",
+  "Vital signs please",
+  "Estimate the percent total body surface area burned",
+  "What is the depth of the burns?",
+  "Any circumferential burns? Check distal pulses",
+  "ABG with carboxyhemoglobin, CBC and electrolytes"
+ ],
+ "surg-bowel-obstruction-data-01": [
+  "Vital signs please",
+  "What does the vomit look like?",
+  "Are you passing gas or stool?",
+  "Inspect the abdomen and check hernia orifices",
+  "Palpate for tenderness or guarding",
+  "Auscultate the bowel sounds",
+  "Do a rectal exam",
+  "Abdominal x-ray, supine and upright",
+  "Electrolytes, creatinine, CBC and lactate",
+  "Request a CT of the abdomen"
+ ],
+ "surg-consent-cholecystectomy-counseling-01": [
+  "What do you understand about your condition?",
+  "What are you worried about?",
+  "Would you like your family involved in the decision?",
+  "Any allergies or blood thinners?"
+ ],
+ "surg-bph-retention-history-01": [
+  "When did you last pass urine?",
+  "Do you wake at night to urinate, or have a weak stream?",
+  "Did you take any cold medicine or alcohol?",
+  "Any blood in the urine?",
+  "Any fever or burning on urination?",
+  "Any bone pain or weight loss?",
+  "Any leg weakness or numbness?",
+  "Any illnesses or maintenance medicines?",
+  "Have you had a prostate check?"
+ ],
+ "fcm-home-visit-elderly-history-01": [
+  "Who lives in this house?",
+  "Who takes care of her, and how are you coping?",
+  "Why were the check-ups missed?",
+  "What medicines does she take, and who gives them?",
+  "Can she bathe, dress, use the toilet and walk on her own?",
+  "How is her memory and mood?",
+  "Does she have PhilHealth or a pension?",
+  "Does the rest of the family help?",
+  "Is the house safe for her? Any falls?"
+ ],
+ "fcm-hiv-pretest-counseling-01": [
+  "What brings you here for an HIV test?",
+  "How many partners, and do you use condoms?",
+  "Have you had any symptoms like fever, rash or discharge?",
+  "Who supports you? How would you cope with the result?",
+  "What do you know about HIV?"
+ ],
+ "fcm-outbreak-attack-rate-data-01": [
+  "How many people got sick, and how many attended?",
+  "How many hours after eating did symptoms start?",
+  "Which foods did the sick people eat?",
+  "How was the food prepared and stored?",
+  "Any severe cases or deaths?"
+ ],
+ "fcm-diabetic-foot-pe-01": [
+  "Inspect both feet, including between the toes",
+  "Any ulcers or wounds?",
+  "What footwear does he use?",
+  "Palpate the dorsalis pedis and posterior tibial pulses",
+  "Check capillary refill and skin temperature",
+  "Test sensation with a 10 g monofilament",
+  "Test vibration with a tuning fork",
+  "Measure the ankle-brachial index"
+ ],
+ "fcm-breastfeeding-counseling-01": [
+  "How often and how long does the baby breastfeed?",
+  "How many wet diapers and stools does he have?",
+  "Tell me about your nipple pain.",
+  "May I watch you breastfeed to check the latch?",
+  "What is the baby’s weight now?",
+  "Why are you thinking of formula?"
+ ],
+ "psych-suicide-risk-history-01": [
+  "Can you tell me what happened tonight?",
+  "Did you want to end your life?",
+  "Did you leave a note or say goodbye to anyone?",
+  "How do you feel now? Do you still have thoughts of dying?",
+  "What led to this?",
+  "How has your mood, sleep and appetite been?",
+  "Have you ever tried to hurt yourself before?",
+  "Do you drink alcohol or use drugs?",
+  "Has anyone in your family had mental illness or died by suicide?",
+  "What keeps you going? Who supports you?",
+  "Do you have access to medicines, pesticides or other means at home?"
+ ],
+ "psych-mania-history-01": [
+  "How is your mood these days?",
+  "How much are you sleeping?",
+  "Has she been spending a lot of money?",
+  "Do you have special plans or abilities?",
+  "How long has this been going on?",
+  "Has she ever been very depressed before?",
+  "Do you take any drugs, alcohol or medicines?",
+  "Do you hear voices or see things others don’t?",
+  "Does anyone in your family have bipolar disorder?",
+  "Any thoughts of hurting yourself or others?",
+  "Any thyroid problems or head injury?"
+ ],
+ "psych-alcohol-withdrawal-mgmt-01": [
+  "Vital signs please",
+  "When was his last drink and how much does he drink?",
+  "Has he had withdrawal or seizures before?",
+  "Is he oriented? Any hallucinations?",
+  "Check his blood sugar",
+  "Electrolytes, magnesium, liver tests and CBC",
+  "Look for head injury or infection"
+ ],
+ "psych-panic-counseling-01": [
+  "What do you think is happening to you?",
+  "Can you describe an attack?",
+  "Are you avoiding any places?",
+  "How much coffee do you drink?",
+  "How is your mood? Any thoughts of suicide?"
  ]
 }
