@@ -3,12 +3,14 @@ import { LETTERS, type Letter, type Question, type SubjectCode } from '../domain
 import type { CardState } from '../srs/scheduler'
 
 export type Scope =
-  | { kind: 'due' } | { kind: 'weak' } | { kind: 'random' } | { kind: 'unverified' }
+  | { kind: 'due' } | { kind: 'weak' } | { kind: 'random' } | { kind: 'unverified' } | { kind: 'overconfident' }
   | { kind: 'filter'; subjects?: SubjectCode[]; courses?: string[]; topics?: string[]; bloom?: 'lower' | 'higher'; qtypes?: ('image' | 'case')[] }
 
 export interface SelectCtx {
   schedule: Map<string, CardState>
   weakTopics: Set<string>
+  /** Questions last answered wrong while sure. */
+  overconfident?: Set<string>
   now: Date
   rand: () => number
   /** Whether an image is available on this device; questions with missing images are skipped. */
@@ -34,6 +36,7 @@ function inScope(q: Question, scope: Scope, ctx: SelectCtx): boolean {
     }
     case 'weak': return ctx.weakTopics.has(q.topic)
     case 'unverified': return !q.verified
+    case 'overconfident': return !!ctx.overconfident?.has(q.id)
     case 'random': return true
     case 'filter': {
       if (scope.subjects?.length && !scope.subjects.includes(q.subject)) return false

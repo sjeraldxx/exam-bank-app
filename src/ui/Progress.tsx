@@ -8,6 +8,89 @@ import { WARD_LABEL } from './osceLabels'
 import { useApp } from './state'
 import { Icon } from './Icon'
 import { streak } from '../personal/streak'
+import { useMemo } from 'preact/hooks'
+import { projection, readiness, SUBJECT_FLOOR, type SubjectState } from '../stats/readiness'
+import { calibration, REASON_ADVICE, REASON_LABEL, reasonSummary } from '../stats/calibration'
+import { MISS_REASONS } from '../domain/types'
+
+const CONF_LABEL = { sure: 'Sure', unsure: 'Unsure', guessed: 'Guessed' } as const
+
+function HowYouMiss() {
+  const { data, now, go, setSetupPreset, setRecallSet } = useApp()
+  const d = data!
+  const rows = calibration(d.events, now())
+  const reasons = reasonSummary(d.events, now())
+  const sure = rows[0]
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—')
+  return (
+    <section class="card how-miss" aria-labelledby="miss-h">
+      <h3 id="miss-h">How you miss</h3>
+      <ul class="conf-rows">
+        {rows.map((r) => (
+          <li key={r.confidence}><span>{CONF_LABEL[r.confidence]}</span><span class="muted">{r.total} answers</span><strong>{pct(r.correct, r.total)} right</strong></li>
+        ))}
+      </ul>
+      {sure.total >= 10 && sure.correct / sure.total < 0.85 && (
+        <p class="notice">When you feel sure you are right only {pct(sure.correct, sure.total)} of the time. Slow down on questions that feel easy.</p>
+      )}
+      <p><strong>{d.overconfident.length}</strong> question{d.overconfident.length === 1 ? '' : 's'} you got wrong while sure.</p>
+      <div class="row" style={{ marginTop: 0 }}>
+        {d.overconfident.length > 0 && <button class="btn primary small" onClick={() => { setSetupPreset({ kind: 'overconfident' }); go('setup') }}>Review sure-but-wrong</button>}
+        <button class="btn ghost small" onClick={() => { setRecallSet(null); go('recall') }}><Icon name="sheet" size={16} />Recall sheet</button>
+      </div>
+      <h4>Why you missed (last 30 days)</h4>
+      {reasons.total === 0 ? <p class="muted">Tag a missed question with a reason ("Didn't know it", "Misread"…) and the pattern shows up here.</p> : (
+        <>
+          <ul class="reason-rows">
+            {MISS_REASONS.map((r) => (
+              <li key={r}>
+                <span>{REASON_LABEL[r]}</span>
+                <span class="rr-bar" aria-hidden="true"><i style={{ width: `${(reasons.counts[r] / reasons.total) * 100}%` }} /></span>
+                <strong>{reasons.counts[r]}</strong>
+              </li>
+            ))}
+          </ul>
+          {reasons.top && <p class="muted">{REASON_ADVICE[reasons.top]}</p>}
+        </>
+      )}
+    </section>
+  )
+}
+
+const STATE_LABEL: Record<SubjectState, string> = { no_data: 'No data', early: 'Early estimate', below_floor: 'Below 50%', at_risk: 'At risk', ok: 'On track', strong: 'Strong' }
+
+function Readiness() {
+  const { data, now, go } = useApp()
+  const d = data!
+  const r = useMemo(() => readiness(d.bank, d.events, now()), [d.events, d.bank])
+  const p = projection(r)
+  const pct = (x: number) => `${Math.round(x * 100)}%`
+  return (
+    <section class="card readiness" aria-labelledby="ready-h">
+      <h3 id="ready-h">Board readiness</h3>
+      {p ? (
+        <p class={p.passes ? 'verdict-line pass' : 'verdict-line fail'}>
+          <strong>{p.passes ? 'On track to pass' : 'Not passing yet'}</strong> · projected general average {pct(p.average)}
+          {p.belowFloor.length > 0 && <> · under 50%: {p.belowFloor.map((s) => SUBJECTS[s].name).join(', ')}</>}
+        </p>
+      ) : <p class="muted">Answer some questions in every subject to get a projected board result.</p>}
+      <ul class="ready-rows">
+        {r.map((x) => (
+          <li key={x.subject} class={`rs-${x.state}`}>
+            <span class="rr-name"><strong>{SUBJECTS[x.subject].name}</strong><small>{STATE_LABEL[x.state]} · {pct(x.coverage)} of questions seen</small></span>
+            <span class="rr-bar" aria-hidden="true"><i style={{ width: pct(x.estimate) }} /><b style={{ left: pct(SUBJECT_FLOOR) }} /><b class="pass" style={{ left: '75%' }} /></span>
+            <span class="rr-pct">{x.evidence ? pct(x.estimate) : '—'}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="muted small-note">Estimates use your last 90 days of answers, with mock blocks counted double. They start at 50% and firm up as you answer more. Lines mark the 50% subject floor and the 75% average.</p>
+      <div class="row">
+        <button class="btn primary small" onClick={() => go('mock')}>Take a mock board</button>
+        <button class="btn ghost small" onClick={() => go('plan')}>Exam dates and plan</button>
+      </div>
+    </section>
+  )
+}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -143,6 +226,7 @@ export function Progress() {
       )}
       </section>
 
+      <HowYouMiss />
       {d.stations.length > 0 && (() => {
         const sum = osceSummary(d.stations, d.events)
         const redo = redoList(d.stations, d.events, now())
@@ -176,6 +260,7 @@ export function Progress() {
 
       </div>
       </div>
+      <Readiness />
       <section aria-labelledby="cov-h" class="coverage">
       <h3 id="cov-h">Coverage</h3>
       <p class="muted">{counts.mastered} mastered, {counts.in_progress} in progress, {counts.weak} weak, {counts.not_started} not started</p>

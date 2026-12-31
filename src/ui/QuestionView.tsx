@@ -5,6 +5,7 @@ import { newId } from '../events/log'
 import { Icon } from './Icon'
 import { MediaImage } from './MediaImage'
 import { useApp } from './state'
+import { ClaudeButtons, LawBadge } from './ReviewTools'
 
 export function QuestionView({ q, onBack }: { q: Question; onBack: () => void }) {
   const { data, record, now } = useApp()
@@ -44,6 +45,8 @@ export function QuestionView({ q, onBack }: { q: Question; onBack: () => void })
       <div class="feedback">
         <p class="explain">{q.explanation}</p>
         {q.hook && <p class="hook">{q.hook}</p>}
+        <LawBadge q={q} />
+        <ClaudeButtons q={q} />
       </div>
       <div class="row">
         {q.verified

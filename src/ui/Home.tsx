@@ -15,6 +15,12 @@ import { parseLocalDate } from '../domain/config'
 import { Icon } from './Icon'
 import { ProgressRing } from './ProgressRing'
 import { Toast } from './Toast'
+import { dayPlan } from '../stats/plan'
+import { openMock } from '../stats/mock'
+import { SUBJECT_CODES } from '../domain/config'
+import { startPlanRound } from './planSession'
+import { daysText } from './Plan'
+import { useMedia } from './useMedia'
 
 export function goalText(goal?: Goal): string {
   if (!goal) return 'No goal set'
@@ -107,6 +113,43 @@ function once(key: string): boolean {
   return true
 }
 
+/** Must match the media query that puts .home-side beside .home-main in styles.css. */
+const HOME_TWO_COLUMNS = '(min-width: 900px)'
+
+function Countdown() {
+  const app = useApp()
+  const d = app.data!
+  const [msg, setMsg] = useState<string | null>(null)
+  const plan = dayPlan(d.bank, d.events, d.due, d.today)
+  if (!plan) {
+    return (
+      <button class="countdown card empty-cd" onClick={() => app.go('plan')}>
+        <Icon name="target" />
+        <span><strong>Set your exam dates</strong><small>Get a countdown and a daily plan for your comprehensive exams and the PLE.</small></span>
+      </button>
+    )
+  }
+  const reviewsLeft = plan.due
+  const newLeft = Math.max(0, plan.newTarget - plan.newDone)
+  return (
+    <section class="countdown card" aria-label="Exam countdown">
+      <button class="cd-head" onClick={() => app.go('plan')} aria-label={`${plan.exam.label} ${daysText(plan.exam.daysLeft)}. Edit exam dates`}>
+        <span class="cd-days"><b>{plan.exam.daysLeft}</b><small>{plan.exam.daysLeft === 1 ? 'day' : 'days'}</small></span>
+        <span class="cd-label"><strong>{plan.exam.label}</strong><small>{new Date(plan.exam.date + 'T00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</small></span>
+      </button>
+      <p class="cd-today">
+        {plan.phase === 'learn'
+          ? <>Today: {reviewsLeft} review{reviewsLeft === 1 ? '' : 's'} due · {plan.newDone}/{plan.newTarget} new questions</>
+          : plan.phase === 'review' ? <>Final {plan.exam.daysLeft} days: reviews, weak spots and mock blocks. {reviewsLeft} due.</> : <>Exam day. Good luck!</>}
+      </p>
+      {plan.phase !== 'exam_day' && (reviewsLeft > 0 || newLeft > 0)
+        ? <button class="btn primary block" onClick={() => startPlanRound(app) || setMsg('Nothing ready on this device right now.')}>Start today's plan</button>
+        : plan.phase === 'learn' && <p class="good">Today's plan is done.</p>}
+      {msg && <p class="muted">{msg}</p>}
+    </section>
+  )
+}
+
 function WeekStrip({ onOpen }: { onOpen: () => void }) {
   const { data } = useApp()
   const d = data!
@@ -143,8 +186,10 @@ function WeekStrip({ onOpen }: { onOpen: () => void }) {
 }
 
 export function Home() {
-  const { data, go, setSetupPreset, session, activeStation, setOpenStation, now, setSession, rand } = useApp()
+  const app = useApp()
+  const { data, go, setSetupPreset, session, activeStation, setOpenStation, now, setSession, rand } = app
   const d = data!
+  const sideBySide = useMedia(HOME_TWO_COLUMNS)
   const [quoteOffset, setQuoteOffset] = useState(0)
   const [hint, setHint] = useState<string | null>(null)
   const [toast, setToast] = useState<Cheer | null>(null)
@@ -192,6 +237,9 @@ export function Home() {
     go('quiz')
   }
 
+  const subjectsInBank = SUBJECT_CODES.filter((x) => d.bank.some((q) => q.subject === x))
+  const om = openMock(d.events, subjectsInBank)
+  const mockText = om ? `${om.blocks.size} of ${subjectsInBank.length} subjects done` : 'Timed, scored like the PLE'
   const status = [d.due.length ? `${d.due.length} due` : 'Nothing due', d.weakTopics.size ? `${d.weakTopics.size} weak topic${d.weakTopics.size === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ')
 
   return (
@@ -224,6 +272,7 @@ export function Home() {
           {session && <p class="muted small-note">You have a paused session.</p>}
         </section>
       )}
+      {!sideBySide && <Countdown />}
       {!c && session && (
         <section class="resume">
           <p>You have a paused session ({session.state.answers.filter(Boolean).length} of {session.cfg.questions.length} answered).</p>
@@ -245,6 +294,15 @@ export function Home() {
         <button class="shortcut" onClick={() => go('osce')}>
           <Icon name="osce" /><strong>OSCE</strong><span>{redo ? `${redo} OSCE station${redo === 1 ? '' : 's'} due for a redo` : d.stations.length ? `${d.stations.length} stations` : 'Arrive on sync'}</span>
         </button>
+        <button class="shortcut" onClick={() => go('mock')}>
+          <Icon name="clock" /><strong>Mock board</strong><span>{mockText}</span>
+        </button>
+        <button class="shortcut" onClick={() => { app.setRecallSet(null); go('recall') }}>
+          <Icon name="sheet" /><strong>Recall sheet</strong><span>Your misses, on one page</span>
+        </button>
+        <button class="shortcut" onClick={() => { app.setRecallSet(null); go('listen') }}>
+          <Icon name="headphones" /><strong>Listen</strong><span>Hands-free review</span>
+        </button>
         <button class="shortcut" onClick={() => preset(null)}>
           <Icon name="sliders" /><strong>Custom session</strong><span>{d.bank.length} questions</span>
         </button>
@@ -252,6 +310,7 @@ export function Home() {
       {hint && <p class="hint" role="status">{hint}</p>}
       </div>
       <div class="home-side">
+      {sideBySide && <Countdown />}
       <WeekStrip onOpen={() => go('progress')} />
       </div>
       </div>

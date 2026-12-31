@@ -19,9 +19,16 @@ const P: Record<string, string> = {
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  sheet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  play: '<path d="M7 5l12 7-12 7z"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  skip: '<path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
 }
-export const ICON_NAMES = ['study', 'progress', 'bank', 'settings', 'sync', 'check', 'flame', 'back', 'chevron', 'chevronDown', 'target', 'osce', 'sliders', 'search', 'flag', 'plus', 'sparkle', 'moon', 'close', 'image'] as const
+export const ICON_NAMES = ['study', 'progress', 'bank', 'settings', 'sync', 'check', 'flame', 'back', 'chevron', 'chevronDown', 'target', 'osce', 'sliders', 'search', 'flag', 'plus', 'sparkle', 'moon', 'close', 'image', 'clock', 'headphones', 'sheet', 'copy', 'play', 'pause', 'skip'] as const
 export type IconName = (typeof ICON_NAMES)[number]
 
 export function Icon({ name, size = 22, label }: { name: IconName; size?: number; label?: string }) {

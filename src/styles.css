@@ -583,3 +583,85 @@ fieldset { min-width: 0; }
 .prog-side > section.card { margin-top: 18px; }
 @media (min-width: 900px) { .prog-side > section.card { margin-top: 0; } }
 .bank-detail, .quiz-panes .quiz-media { overscroll-behavior: contain; }
+
+/* Review tools: mock board, countdown, readiness */
+.verdict-line { padding: 10px 14px; border-radius: var(--radius-sm); margin: 8px 0; }
+.verdict-line.pass { background: var(--right-soft); }
+.verdict-line.fail { background: var(--miss-soft); }
+.mock-blocks, .mock-history, .ready-rows, .exam-rows, .recall-list, .listen-queue, .reason-rows, .conf-rows { list-style: none; padding: 0; margin: 12px 0 0; }
+.mock-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.mock-blocks li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); min-height: 56px; }
+.mock-blocks li.done { background: var(--right-soft); border-color: transparent; }
+.mock-blocks li.done.low { background: var(--miss-soft); }
+.mb-name { font-weight: 600; font-size: 14.5px; }
+.mb-score { display: flex; flex-direction: column; align-items: flex-end; }
+.mb-score small, .rr-name small, .cd-label small, .countdown small { color: var(--ink-2); font-size: 12.5px; }
+.mock-history li { padding: 10px 0; border-top: 1px solid var(--line); }
+.mock-history li:first-child { border-top: 0; }
+.mock-history p { margin: 4px 0; }
+.btn.small { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+.small-note { font-size: 13px; }
+.mock .small-note, .plan .small-note, .how-miss .small-note, .readiness .small-note, .law-card .small-note, .claude-tools .small-note, .listen .small-note { text-align: left; }
+.home-main > .countdown { margin-top: 16px; }
+.countdown { display: block; width: 100%; text-align: left; margin-top: 16px; }
+.countdown.empty-cd { display: flex; gap: 12px; align-items: center; }
+.countdown.empty-cd span { display: flex; flex-direction: column; gap: 2px; }
+.countdown.empty-cd .icon { color: var(--scrub); flex: none; }
+.cd-head { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; background: transparent; padding: 0; }
+.cd-days { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 72px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--scrub-soft); color: var(--scrub); }
+.cd-days b { font-size: 26px; line-height: 1; }
+.cd-label { display: flex; flex-direction: column; }
+.cd-today { margin: 12px 0; font-size: 14.5px; }
+.ready-rows li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(80px, 1fr) 48px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.ready-rows li:first-child { border-top: 0; }
+.rr-name { display: flex; flex-direction: column; min-width: 0; }
+.rr-name strong { font-size: 14.5px; }
+.rr-bar { position: relative; height: 10px; background: var(--surface-2); border-radius: 99px; }
+.rr-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--scrub); }
+.rr-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--miss); opacity: .7; }
+.rr-bar b.pass { background: var(--ink-2); }
+.rs-below_floor .rr-bar i { background: var(--miss); }
+.rs-at_risk .rr-bar i { background: var(--amber); }
+.rs-no_data .rr-bar i, .rs-early .rr-bar i { background: var(--line); }
+.rr-pct { text-align: right; font-weight: 700; }
+.exam-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 170px 44px; gap: 10px; align-items: end; margin-bottom: 10px; }
+@media (max-width: 520px) { .exam-rows li { grid-template-columns: 1fr 44px; } .exam-rows li .field:nth-child(2) { grid-column: 1; } .exam-rows li .iconbtn { grid-row: 1; grid-column: 2; } }
+.claude-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.claude-tools .icon { margin-right: 4px; vertical-align: -3px; }
+.claude-tools p { width: 100%; margin: 4px 0 0; }
+.fallback { width: 100%; font-size: 13px; }
+.miss-reasons { margin-top: 12px; }
+.miss-reasons .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.miss-reasons .chip { font-size: 13.5px; padding: 6px 11px; min-height: 36px; }
+.law-badge { font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm); margin: 10px 0 0; }
+.law-badge.fresh { background: var(--right-soft); }
+.law-badge.stale, .law-badge.undated { background: var(--amber-soft); }
+.conf-rows li, .reason-rows li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.conf-rows li:first-child, .reason-rows li:first-child { border-top: 0; }
+.reason-rows li { grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) 28px; }
+.how-miss h4 { margin: 16px 0 4px; }
+.recall-title { margin-bottom: 4px; }
+.recall-topic { break-inside: avoid; margin-top: 16px; }
+.recall-topic h4 { margin: 0 0 6px; color: var(--scrub); text-transform: uppercase; font-size: 13px; letter-spacing: .04em; }
+.recall-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+.recall-list li:first-child { border-top: 0; }
+.recall-hook { margin: 0; font-weight: 600; }
+.recall-hook .badge { margin-left: 8px; }
+.recall-ans { margin: 2px 0 0; font-size: 14px; }
+@media print {
+  .tabbar, .topbar, .noprint, .sync-pill { display: none !important; }
+  .app.has-rail { padding-left: 0 !important; }
+  body { background: #fff; }
+  .recall-sheet { column-count: 2; column-gap: 24px; font-size: 12px; }
+}
+.player { text-align: center; margin-top: 16px; }
+.player-topic { color: var(--scrub); font-weight: 700; margin: 4px 0; }
+.player-text { font-size: 18px; line-height: 1.45; min-height: 3em; }
+.player-ctl { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 12px 0; }
+.player .rate { justify-content: center; }
+.listen-queue { margin-top: 12px; }
+.lq-n { display: inline-block; min-width: 1.8em; color: var(--ink-2); }
+.listen-queue li button { border: 0; background: transparent; text-align: left; padding: 6px 0; font-size: 14px; color: var(--ink-2); width: 100%; }
+.listen-queue li.on button { color: var(--ink); font-weight: 600; }
+.shortcuts { grid-template-columns: repeat(3, 1fr); }
+.mock .card > button.ghost { margin-top: 14px; }

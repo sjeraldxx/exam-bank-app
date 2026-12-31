@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { Confidence, Letter } from '../domain/types'
 import { newId } from '../events/log'
-import { abandon, answer, answeredCount, canEnd, finish, flushAttempts, markConfused, next, rateConfidence, remainingSeconds, type SessionState } from '../session/engine'
+import { abandon, answer, answeredCount, blockRemaining, canEnd, finish, flushAttempts, markConfused, next, pauseBlock, rateConfidence, remainingSeconds, resumeBlock, type SessionState } from '../session/engine'
 import { MediaImage } from './MediaImage'
 import { useApp } from './state'
 import { Icon } from './Icon'
+import { ClaudeButtons, LawBadge, MissReasonChips } from './ReviewTools'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
 
@@ -22,6 +23,8 @@ export function Quiz() {
   const [reporting, setReporting] = useState(false)
   const [note, setNote] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(cfg.secondsPerItem)
+  const blockClock = !!cfg.totalSeconds
+  const [blockLeft, setBlockLeft] = useState(() => blockRemaining(s, cfg, Date.now()))
 
   const update = (state: SessionState) => setSession({ ...session!, state })
   // Leaving a question records it right away (practice rounds are never recorded).
@@ -32,17 +35,30 @@ export function Quiz() {
     return out.state
   }
 
-  const end = async (kind: 'finish' | 'abandon') => {
-    const out = (kind === 'finish' ? finish : abandon)(s, cfg, now().toISOString())
+  const end = async (kind: 'finish' | 'abandon', state: SessionState = s) => {
+    const out = (kind === 'finish' ? finish : abandon)(state, cfg, now().toISOString())
     if (!practice) await record(out.events)
     setReview({ cfg, state: out.state, practice })
     setSession(null)
     go('review')
   }
 
+  // Mock block clock: one countdown for the whole block; when it runs out the block is scored as it stands.
+  useEffect(() => {
+    if (!blockClock) return
+    let st = s
+    if (s.blockResumedAt == null) { st = resumeBlock(s, Date.now()); update(st) }
+    const t = setInterval(() => {
+      const left = blockRemaining(st, cfg, Date.now())
+      setBlockLeft(left)
+      if (left <= 0) { clearInterval(t); void end('finish', st) }
+    }, 500)
+    return () => clearInterval(t)
+  }, [blockClock, s.blockResumedAt, s.index, !!draft, draft?.confidence])
+
   // Exam timer: one per question, restarts when the question changes.
   useEffect(() => {
-    if (!exam || draft) return
+    if (!exam || draft || blockClock) return
     setSecondsLeft(remainingSeconds(s, cfg, Date.now()))
     const t = setInterval(() => {
       const left = remainingSeconds(s, cfg, Date.now())
@@ -65,7 +81,7 @@ export function Quiz() {
   }
   const goNext = () => update(next(flushAnd(s), Date.now()))
   const pause = () => {
-    update(flushAnd(s))
+    update(flushAnd(blockClock ? pauseBlock(s, Date.now()) : s))
     go('home')
   }
 
@@ -95,7 +111,8 @@ export function Quiz() {
     <section class="quiz">
       <div class="quizbar">
         <p class="count">Question {s.index + 1} of {cfg.questions.length}</p>
-        {exam && !draft && <p class={secondsLeft <= 10 ? 'timer low' : 'timer'} aria-live="polite">{secondsLeft}s</p>}
+        {exam && !draft && !blockClock && <p class={secondsLeft <= 10 ? 'timer low' : 'timer'} aria-live="polite">{secondsLeft}s</p>}
+        {blockClock && <p class={blockLeft <= 300 ? 'timer low' : 'timer'} aria-label="Time left in this block">{Math.floor(blockLeft / 60)}:{String(blockLeft % 60).padStart(2, '0')}</p>}
         <div class="quizctl">
           {cfg.fixed ? (
             <>
@@ -160,6 +177,9 @@ export function Quiz() {
           )}
           {q.hook && <p class="hook">{q.hook}</p>}
           {q.contrast && <p class="muted">Often confused with {q.contrast}.</p>}
+          <LawBadge q={q} />
+          {!practice && (draft.chosen !== q.answer || draft.confidence === 'guessed') && <MissReasonChips sessionId={s.id} qid={q.id} />}
+          <ClaudeButtons q={q} chosen={draft.chosen} />
           <div class="tools">
             <label class="field inline">
               I mixed this up with

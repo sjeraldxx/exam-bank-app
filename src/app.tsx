@@ -11,6 +11,10 @@ import { Settings } from './ui/Settings'
 import { OscePicker } from './ui/OscePicker'
 import { OsceStation } from './ui/OsceStation'
 import { Welcome } from './ui/Welcome'
+import { Mock } from './ui/Mock'
+import { Plan } from './ui/Plan'
+import { Recall } from './ui/Recall'
+import { Listen } from './ui/Listen'
 import { RAIL_QUERY, useMedia } from './ui/useMedia'
 import { useEffect, useState } from 'preact/hooks'
 
@@ -40,7 +44,7 @@ function Shell({ deps }: { deps: Deps }) {
       )}
     </>
   )
-  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
+  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station', 'mock', 'plan', 'recall', 'listen'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
   return (
     <Ctx.Provider value={app}>
       <div class={rail && navShown ? 'app has-rail' : 'app'}>
@@ -61,6 +65,10 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'settings' && <Settings />}
               {route === 'osce' && <OscePicker />}
               {route === 'osce-station' && <OsceStation />}
+              {route === 'mock' && <Mock />}
+              {route === 'plan' && <Plan />}
+              {route === 'recall' && <Recall />}
+              {route === 'listen' && <Listen />}
             </>
           )}
         </main>

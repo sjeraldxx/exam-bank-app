@@ -10,6 +10,7 @@ import type { SessionConfig, SessionState } from '../session/engine'
 import type { OsceState } from '../osce/engine'
 import { buildSchedule, dueIds, type CardState } from '../srs/scheduler'
 import { confusionPairs, topicStatuses, type TopicInfo } from '../stats/coverage'
+import { overconfident } from '../stats/calibration'
 import { normalizeQuestion, type Settings, type Store } from '../store/db'
 import { GitHub } from '../sync/github'
 import { needsFullSync, sync } from '../sync/sync'
@@ -22,7 +23,7 @@ export interface Deps {
   initialRoute?: Route
 }
 
-export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station'
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen'
 
 export interface Data {
   bank: Question[]
@@ -42,6 +43,8 @@ export interface Data {
   stations: Station[]
   /** The owner's name, from the synced profile events. */
   name?: string
+  /** Questions last answered wrong while sure. */
+  overconfident: string[]
 }
 
 export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
@@ -70,7 +73,11 @@ export interface AppCtx {
   setActiveStation: (s: ActiveStation | null) => void
   openStation: string | null
   setOpenStation: (id: string | null) => void
+  /** Questions handed to the recall sheet or the listen screen (null = pick a date range there). */
+  recallSet: RecallSet | null
+  setRecallSet: (s: RecallSet | null) => void
 }
+export interface RecallSet { title: string; qids: string[] }
 
 export const Ctx = createContext<AppCtx>(null as unknown as AppCtx)
 export const useApp = () => useContext(Ctx)
@@ -112,6 +119,7 @@ function derive(bank: Question[], events: Event[], settings: Settings, now: Date
     media: extra.media,
     stations: extra.stations,
     name: currentName(events),
+    overconfident: overconfident(events, b),
   }
 }
 
@@ -127,6 +135,7 @@ export function useAppState(deps: Deps): AppCtx {
   const [setupPreset, setSetupPreset] = useState<Scope | null>(null)
   const [activeStation, setActiveStationRaw] = useState<ActiveStation | null>(null)
   const [openStation, setOpenStation] = useState<string | null>(null)
+  const [recallSet, setRecallSet] = useState<RecallSet | null>(null)
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
@@ -216,8 +225,8 @@ export function useAppState(deps: Deps): AppCtx {
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
-      activeStation, setActiveStation, openStation, setOpenStation,
+      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet,
     }),
-    [data, route, syncing, session, review, setupPreset, activeStation, openStation],
+    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet],
   )
 }
