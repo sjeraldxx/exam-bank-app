@@ -5,6 +5,8 @@ import { MediaImage } from './MediaImage'
 import { useApp } from './state'
 import { sessionCheer } from '../personal/cheers'
 import { ProgressRing } from './ProgressRing'
+import { startPlanRound } from './planSession'
+import { SUBJECTS } from '../domain/config'
 
 export function whenText(due: Date, now: Date): string {
   const days = Math.round((parseLocalDate(localDate(due)).getTime() - parseLocalDate(localDate(now)).getTime()) / 86400000)
@@ -18,7 +20,8 @@ export function whenText(due: Date, now: Date): string {
 const mmss = (ms: number) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
 
 export function Review() {
-  const { review, data, go, setSession, setReview, rand, now } = useApp()
+  const app = useApp()
+  const { review, data, go, setSession, setReview, rand, now } = app
   useEffect(() => {
     if (!review) go('home')
   }, [review])
@@ -64,6 +67,9 @@ export function Review() {
         </div>
       </div>
       {practice && <p class="muted">Practice round — not counted in your schedule or stats.</p>}
+      {cfg.mock && state.status === 'finished' && (
+        <p class="notice">{SUBJECTS[cfg.mock.subject].name} block saved to your mock board: {right}/{cfg.questions.length} ({Math.round((right / cfg.questions.length) * 100)}%){answered.length < cfg.questions.length ? `, with ${cfg.questions.length - answered.length} unanswered counted wrong` : ''}.</p>
+      )}
       {weakest && <p>Weakest today: {weakest[0]} ({weakest[1].right}/{weakest[1].total})</p>}
 
       {items.length === 0 ? <p class="good">Nothing missed and no guesses. Well done.</p> : (
@@ -91,7 +97,9 @@ export function Review() {
       )}
       <div class="row">
         {items.length > 0 && <button class="ghost" onClick={retry}>Retry missed now</button>}
-        <button class="btn primary" onClick={() => { setReview(null); go('home') }}>Back to Study</button>
+        {cfg.mock && <button class="btn primary" onClick={() => { setReview(null); go('mock') }}>Back to mock board</button>}
+        {cfg.label === "Today's plan" && !practice && <button class="btn primary" onClick={() => { setReview(null); if (!startPlanRound(app)) go('home') }}>Next round of today's plan</button>}
+        <button class={cfg.mock || cfg.label === "Today's plan" ? 'btn ghost' : 'btn primary'} onClick={() => { setReview(null); go('home') }}>Back to Study</button>
       </div>
     </section>
   )

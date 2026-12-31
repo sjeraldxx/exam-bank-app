@@ -1,4 +1,4 @@
-import type { Confidence, Event, Letter, Question } from '../domain/types'
+import type { Confidence, Event, Letter, Question, SubjectCode } from '../domain/types'
 import { newId } from '../events/log'
 import { displayOrder } from './select'
 
@@ -9,6 +9,12 @@ export interface SessionConfig {
   secondsPerItem: number
   device: string
   dueIds: Set<string>
+  /** Whole-block time limit (mock board): replaces the per-question timer. */
+  totalSeconds?: number
+  /** Set when this session is one subject block of a mock board exam. */
+  mock?: { mockId: string; subject: SubjectCode }
+  /** Label shown on the review screen, e.g. "Today's plan". */
+  label?: string
 }
 export interface AttemptDraft { chosen: Letter | null; confidence?: Confidence; ms: number; answeredAt: number; confusedWith?: string }
 export interface SessionState {
@@ -22,6 +28,9 @@ export interface SessionState {
   emitted: boolean[]
   /** When each question was first shown (ms); keeps exam timers running across pause/resume. */
   itemStartedAt?: number[]
+  /** Block clock (mock board): time used before the current stretch, and when the current stretch began (unset = paused). */
+  blockUsedMs?: number
+  blockResumedAt?: number
 }
 
 export function startSession(cfg: SessionConfig, rand: () => number, now: number): SessionState {
@@ -35,6 +44,7 @@ export function startSession(cfg: SessionConfig, rand: () => number, now: number
     lastMark: now,
     emitted: cfg.questions.map(() => false),
     itemStartedAt: cfg.questions.map((_, i) => (i === 0 ? now : 0)),
+    ...(cfg.totalSeconds ? { blockUsedMs: 0, blockResumedAt: now } : {}),
   }
 }
 
@@ -69,6 +79,18 @@ export function remainingSeconds(s: SessionState, cfg: SessionConfig, now: numbe
   return Math.max(0, cfg.secondsPerItem - Math.floor((now - started) / 1000))
 }
 
+/** Seconds left on a whole-block clock; the clock stops while the session is paused. */
+export function blockRemaining(s: SessionState, cfg: SessionConfig, now: number): number {
+  if (!cfg.totalSeconds) return Infinity
+  const used = (s.blockUsedMs ?? 0) + (s.blockResumedAt != null ? Math.max(0, now - s.blockResumedAt) : 0)
+  return Math.max(0, cfg.totalSeconds - Math.floor(used / 1000))
+}
+export const blockUsedSeconds = (s: SessionState, cfg: SessionConfig, now: number) =>
+  cfg.totalSeconds ? cfg.totalSeconds - blockRemaining(s, cfg, now) : 0
+export const pauseBlock = (s: SessionState, now: number): SessionState =>
+  s.blockResumedAt != null ? { ...s, blockUsedMs: (s.blockUsedMs ?? 0) + Math.max(0, now - s.blockResumedAt), blockResumedAt: undefined } : s
+export const resumeBlock = (s: SessionState, now: number): SessionState => (s.blockResumedAt != null ? s : { ...s, blockResumedAt: now })
+
 export const answeredCount = (s: SessionState) => s.answers.filter(Boolean).length
 
 export function canEnd(s: SessionState, cfg: SessionConfig): boolean {
@@ -102,6 +124,14 @@ export function flushAttempts(s: SessionState, cfg: SessionConfig): { state: Ses
 function emit(s: SessionState, cfg: SessionConfig, status: 'finished' | 'abandoned', nowIso: string) {
   const { events, emitted } = attemptEvents(s, cfg, false)
   events.push({ kind: 'session', id: newId(), at: nowIso, device: cfg.device, sessionId: s.id, status, fixed: cfg.fixed, size: cfg.questions.length })
+  if (cfg.mock && status === 'finished') {
+    // Unanswered items in a mock block count as wrong, as on the board exam.
+    const correct = s.answers.filter((d, i) => d && isCorrect(cfg.questions[i], d)).length
+    events.push({
+      kind: 'mockblock', id: newId(), at: nowIso, device: cfg.device, mockId: cfg.mock.mockId, sessionId: s.id,
+      subject: cfg.mock.subject, total: cfg.questions.length, correct, secondsUsed: blockUsedSeconds(s, cfg, Date.parse(nowIso)),
+    })
+  }
   return { state: { ...s, status, emitted }, events }
 }
 

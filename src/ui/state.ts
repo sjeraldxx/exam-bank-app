@@ -10,6 +10,7 @@ import type { SessionConfig, SessionState } from '../session/engine'
 import type { OsceState } from '../osce/engine'
 import { buildSchedule, dueIds, type CardState } from '../srs/scheduler'
 import { confusionPairs, topicStatuses, type TopicInfo } from '../stats/coverage'
+import { overconfident } from '../stats/calibration'
 import { normalizeQuestion, type Settings, type Store } from '../store/db'
 import { GitHub } from '../sync/github'
 import { needsFullSync, sync } from '../sync/sync'
@@ -22,7 +23,7 @@ export interface Deps {
   initialRoute?: Route
 }
 
-export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station'
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen'
 
 export interface Data {
   bank: Question[]
@@ -42,6 +43,8 @@ export interface Data {
   stations: Station[]
   /** The owner's name, from the synced profile events. */
   name?: string
+  /** Questions last answered wrong while sure. */
+  overconfident: string[]
 }
 
 export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
@@ -112,6 +115,7 @@ function derive(bank: Question[], events: Event[], settings: Settings, now: Date
     media: extra.media,
     stations: extra.stations,
     name: currentName(events),
+    overconfident: overconfident(events, b),
   }
 }
 
