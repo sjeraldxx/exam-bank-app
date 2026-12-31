@@ -652,3 +652,12 @@ fieldset { min-width: 0; }
   body { background: #fff; }
   .recall-sheet { column-count: 2; column-gap: 24px; font-size: 12px; }
 }
+.player { text-align: center; margin-top: 16px; }
+.player-topic { color: var(--scrub); font-weight: 700; margin: 4px 0; }
+.player-text { font-size: 18px; line-height: 1.45; min-height: 3em; }
+.player-ctl { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 12px 0; }
+.player .rate { justify-content: center; }
+.listen-queue { list-style: decimal; padding-left: 22px; margin-top: 12px; }
+.listen-queue li button { border: 0; background: transparent; text-align: left; padding: 6px 0; font-size: 14px; color: var(--ink-2); width: 100%; }
+.listen-queue li.on button { color: var(--ink); font-weight: 600; }
+.shortcuts { grid-template-columns: repeat(3, 1fr); }

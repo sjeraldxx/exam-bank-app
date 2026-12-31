@@ -14,6 +14,7 @@ import { Welcome } from './ui/Welcome'
 import { Mock } from './ui/Mock'
 import { Plan } from './ui/Plan'
 import { Recall } from './ui/Recall'
+import { Listen } from './ui/Listen'
 import { RAIL_QUERY, useMedia } from './ui/useMedia'
 import { useEffect, useState } from 'preact/hooks'
 
@@ -67,6 +68,7 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'mock' && <Mock />}
               {route === 'plan' && <Plan />}
               {route === 'recall' && <Recall />}
+              {route === 'listen' && <Listen />}
             </>
           )}
         </main>

@@ -182,7 +182,8 @@ function WeekStrip({ onOpen }: { onOpen: () => void }) {
 }
 
 export function Home() {
-  const { data, go, setSetupPreset, session, activeStation, setOpenStation, now, setSession, rand } = useApp()
+  const app = useApp()
+  const { data, go, setSetupPreset, session, activeStation, setOpenStation, now, setSession, rand } = app
   const d = data!
   const [quoteOffset, setQuoteOffset] = useState(0)
   const [hint, setHint] = useState<string | null>(null)
@@ -289,6 +290,12 @@ export function Home() {
         </button>
         <button class="shortcut" onClick={() => go('mock')}>
           <Icon name="clock" /><strong>Mock board</strong><span>{mockText}</span>
+        </button>
+        <button class="shortcut" onClick={() => { app.setRecallSet(null); go('recall') }}>
+          <Icon name="sheet" /><strong>Recall sheet</strong><span>Your misses, on one page</span>
+        </button>
+        <button class="shortcut" onClick={() => { app.setRecallSet(null); go('listen') }}>
+          <Icon name="headphones" /><strong>Listen</strong><span>Hands-free review</span>
         </button>
         <button class="shortcut" onClick={() => preset(null)}>
           <Icon name="sliders" /><strong>Custom session</strong><span>{d.bank.length} questions</span>
