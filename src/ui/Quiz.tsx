@@ -54,7 +54,7 @@ export function Quiz() {
       if (left <= 0) { clearInterval(t); void end('finish', st) }
     }, 500)
     return () => clearInterval(t)
-  }, [blockClock, s.blockResumedAt, s.index, !!draft])
+  }, [blockClock, s.blockResumedAt, s.index, !!draft, draft?.confidence])
 
   // Exam timer: one per question, restarts when the question changes.
   useEffect(() => {
