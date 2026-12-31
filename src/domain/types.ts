@@ -52,7 +52,26 @@ export type SessionEvent = {
 export type VerifyEvent = { kind: 'verify'; id: string; at: string; device: string; qid: string; verified: boolean }
 export type FlagEvent = { kind: 'flag'; id: string; at: string; device: string; qid: string; note: string }
 export type ProfileEvent = { kind: 'profile'; id: string; at: string; device: string; name: string }
-export type Event = AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent | ProfileEvent
+
+/** Exam dates to count down to; the latest plan event wins. */
+export interface ExamDate { label: string; date: string }
+export type PlanEvent = { kind: 'plan'; id: string; at: string; device: string; exams: ExamDate[] }
+
+/** Why a question was missed, tagged after the fact; the latest tag per session and question wins. */
+export type MissReason = 'gap' | 'misread' | 'changed' | 'time'
+export const MISS_REASONS: MissReason[] = ['gap', 'misread', 'changed', 'time']
+export type MissTagEvent = { kind: 'misstag'; id: string; at: string; device: string; sessionId: string; qid: string; reason: MissReason }
+
+/** A mock board exam: one start event, then one block event per subject taken. */
+export type MockStartEvent = { kind: 'mock'; id: string; at: string; device: string; mockId: string; itemsPerSubject: number; minutesPer100: number }
+export type MockBlockEvent = {
+  kind: 'mockblock'; id: string; at: string; device: string; mockId: string; sessionId: string
+  subject: SubjectCode; total: number; correct: number; secondsUsed: number
+}
+
+export type Event =
+  | AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent | ProfileEvent
+  | PlanEvent | MissTagEvent | MockStartEvent | MockBlockEvent
 
 // ── OSCE (phase 3) ──────────────────────────────────────────────
 export type Ward = 'IM' | 'PEDIA' | 'OB' | 'SURG' | 'FCM' | 'PSYCH'
