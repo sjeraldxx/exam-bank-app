@@ -57,7 +57,7 @@ function HowYouMiss() {
   )
 }
 
-const STATE_LABEL: Record<SubjectState, string> = { no_data: 'No data', below_floor: 'Below 50%', at_risk: 'At risk', ok: 'On track', strong: 'Strong' }
+const STATE_LABEL: Record<SubjectState, string> = { no_data: 'No data', early: 'Early estimate', below_floor: 'Below 50%', at_risk: 'At risk', ok: 'On track', strong: 'Strong' }
 
 function Readiness() {
   const { data, now, go } = useApp()

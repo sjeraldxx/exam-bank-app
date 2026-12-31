@@ -20,6 +20,7 @@ import { openMock } from '../stats/mock'
 import { SUBJECT_CODES } from '../domain/config'
 import { startPlanRound } from './planSession'
 import { daysText } from './Plan'
+import { useMedia } from './useMedia'
 
 export function goalText(goal?: Goal): string {
   if (!goal) return 'No goal set'
@@ -112,6 +113,9 @@ function once(key: string): boolean {
   return true
 }
 
+/** Must match the media query that puts .home-side beside .home-main in styles.css. */
+const HOME_TWO_COLUMNS = '(min-width: 900px)'
+
 function Countdown() {
   const app = useApp()
   const d = app.data!
@@ -185,6 +189,7 @@ export function Home() {
   const app = useApp()
   const { data, go, setSetupPreset, session, activeStation, setOpenStation, now, setSession, rand } = app
   const d = data!
+  const sideBySide = useMedia(HOME_TWO_COLUMNS)
   const [quoteOffset, setQuoteOffset] = useState(0)
   const [hint, setHint] = useState<string | null>(null)
   const [toast, setToast] = useState<Cheer | null>(null)
@@ -267,6 +272,7 @@ export function Home() {
           {session && <p class="muted small-note">You have a paused session.</p>}
         </section>
       )}
+      {!sideBySide && <Countdown />}
       {!c && session && (
         <section class="resume">
           <p>You have a paused session ({session.state.answers.filter(Boolean).length} of {session.cfg.questions.length} answered).</p>
@@ -304,7 +310,7 @@ export function Home() {
       {hint && <p class="hint" role="status">{hint}</p>}
       </div>
       <div class="home-side">
-      <Countdown />
+      {sideBySide && <Countdown />}
       <WeekStrip onOpen={() => go('progress')} />
       </div>
       </div>

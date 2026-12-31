@@ -16,7 +16,9 @@ const PRIOR_P = 0.5
 /** A mock block counts as this many ordinary answers, since it is taken under board conditions. */
 const MOCK_WEIGHT = 2
 
-export type SubjectState = 'no_data' | 'below_floor' | 'at_risk' | 'ok' | 'strong'
+export type SubjectState = 'no_data' | 'early' | 'below_floor' | 'at_risk' | 'ok' | 'strong'
+/** Fewer answers than this and the estimate is too uncertain to flag a subject either way. */
+export const MIN_EVIDENCE = 10
 
 export interface SubjectReadiness {
   subject: SubjectCode
@@ -46,6 +48,7 @@ export function verdict(scores: { subject: SubjectCode; score: number }[]): Boar
 
 function stateOf(estimate: number, evidence: number): SubjectState {
   if (evidence < 1) return 'no_data'
+  if (evidence < MIN_EVIDENCE) return 'early'
   if (estimate < SUBJECT_FLOOR) return 'below_floor'
   if (estimate < AT_RISK) return 'at_risk'
   if (estimate >= 0.85) return 'strong'

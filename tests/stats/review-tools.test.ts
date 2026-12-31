@@ -47,6 +47,12 @@ describe('readiness estimates', () => {
     expect(r.evidence).toBe(0)
     expect(r.answered).toBe(1)
   })
+  it('does not flag a subject from a handful of answers', () => {
+    const a = q({ subject: 'PATH' })
+    const r = readiness([a], [att(a.id, iso(30), false)], NOW)[0]
+    expect(r.estimate).toBeLessThan(0.5)
+    expect(r.state).toBe('early')
+  })
   it('weights mock blocks double', () => {
     const a = q({ subject: 'ANAT' })
     const mb: MockBlockEvent = { kind: 'mockblock', id: 'm', at: iso(30), device: 'p', mockId: 'x', sessionId: 's', subject: 'ANAT', total: 10, correct: 2, secondsUsed: 1 }
