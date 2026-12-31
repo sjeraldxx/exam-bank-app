@@ -13,6 +13,7 @@ import { OsceStation } from './ui/OsceStation'
 import { Welcome } from './ui/Welcome'
 import { Mock } from './ui/Mock'
 import { Plan } from './ui/Plan'
+import { Recall } from './ui/Recall'
 import { RAIL_QUERY, useMedia } from './ui/useMedia'
 import { useEffect, useState } from 'preact/hooks'
 
@@ -65,6 +66,7 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'osce-station' && <OsceStation />}
               {route === 'mock' && <Mock />}
               {route === 'plan' && <Plan />}
+              {route === 'recall' && <Recall />}
             </>
           )}
         </main>

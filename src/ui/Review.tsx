@@ -6,6 +6,8 @@ import { useApp } from './state'
 import { sessionCheer } from '../personal/cheers'
 import { ProgressRing } from './ProgressRing'
 import { startPlanRound } from './planSession'
+import { ClaudeButtons, LawBadge, MissReasonChips } from './ReviewTools'
+import { Icon } from './Icon'
 import { SUBJECTS } from '../domain/config'
 
 export function whenText(due: Date, now: Date): string {
@@ -87,6 +89,9 @@ export function Review() {
                 </p>
                 <p class="explain">{q.explanation}</p>
                 {q.hook && <p class="hook">{q.hook}</p>}
+                <LawBadge q={q} />
+                {!practice && <MissReasonChips sessionId={state.id} qid={q.id} />}
+                <ClaudeButtons q={q} chosen={draft.chosen} />
               </li>
             ))}
           </ul>
@@ -97,6 +102,7 @@ export function Review() {
       )}
       <div class="row">
         {items.length > 0 && <button class="ghost" onClick={retry}>Retry missed now</button>}
+        {items.length > 0 && <button class="ghost" onClick={() => { app.setRecallSet({ title: 'Recall sheet: this session', qids: items.map((x) => x.question.id) }); go('recall') }}><Icon name="sheet" size={18} />Recall sheet</button>}
         {cfg.mock && <button class="btn primary" onClick={() => { setReview(null); go('mock') }}>Back to mock board</button>}
         {cfg.label === "Today's plan" && !practice && <button class="btn primary" onClick={() => { setReview(null); if (!startPlanRound(app)) go('home') }}>Next round of today's plan</button>}
         <button class={cfg.mock || cfg.label === "Today's plan" ? 'btn ghost' : 'btn primary'} onClick={() => { setReview(null); go('home') }}>Back to Study</button>

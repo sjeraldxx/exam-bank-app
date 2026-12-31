@@ -13,12 +13,12 @@ function block(q: Question): string[] {
 }
 
 /** Ask Claude to explain a question, aimed at the option the student picked. */
-export function explainPrompt(q: Question, chosen: Letter | null): string {
+export function explainPrompt(q: Question, chosen?: Letter | null): string {
   const pick = chosen && chosen !== q.answer
     ? `I chose ${chosen}. ${q.options[chosen]}. Explain why that is wrong and what in the stem should have pointed me to ${q.answer}.`
     : chosen === q.answer
       ? 'I got it right, but I want to understand it more deeply so I can handle a harder version.'
-      : 'I ran out of time on this one.'
+      : chosen === null ? 'I ran out of time on this one.' : 'I am studying this question and want to understand it well.'
   return [
     "I'm a Philippine medical student reviewing for my comprehensive exams and the PLE. Help me with this question from my question bank.",
     '',

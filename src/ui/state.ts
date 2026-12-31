@@ -73,7 +73,11 @@ export interface AppCtx {
   setActiveStation: (s: ActiveStation | null) => void
   openStation: string | null
   setOpenStation: (id: string | null) => void
+  /** Questions handed to the recall sheet or the listen screen (null = pick a date range there). */
+  recallSet: RecallSet | null
+  setRecallSet: (s: RecallSet | null) => void
 }
+export interface RecallSet { title: string; qids: string[] }
 
 export const Ctx = createContext<AppCtx>(null as unknown as AppCtx)
 export const useApp = () => useContext(Ctx)
@@ -131,6 +135,7 @@ export function useAppState(deps: Deps): AppCtx {
   const [setupPreset, setSetupPreset] = useState<Scope | null>(null)
   const [activeStation, setActiveStationRaw] = useState<ActiveStation | null>(null)
   const [openStation, setOpenStation] = useState<string | null>(null)
+  const [recallSet, setRecallSet] = useState<RecallSet | null>(null)
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
@@ -220,8 +225,8 @@ export function useAppState(deps: Deps): AppCtx {
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
-      activeStation, setActiveStation, openStation, setOpenStation,
+      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet,
     }),
-    [data, route, syncing, session, review, setupPreset, activeStation, openStation],
+    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet],
   )
 }

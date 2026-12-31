@@ -6,6 +6,32 @@ import { Import } from './Import'
 import { QuestionView } from './QuestionView'
 import { useApp } from './state'
 import { useWide } from './useMedia'
+import { lawReport, recheckPrompt, STALE_MONTHS } from '../stats/laws'
+import { copyText } from '../claude/prompts'
+
+function LawCard() {
+  const { data } = useApp()
+  const d = data!
+  const r = useMemo(() => lawReport(d.bank, d.today), [d.bank, d.today])
+  const [msg, setMsg] = useState<string | null>(null)
+  const [text, setText] = useState<string | null>(null)
+  if (!r.total) return null
+  const todo = [...r.stale, ...r.undated]
+  const copy = async () => {
+    const t = recheckPrompt(todo)
+    if (await copyText(t)) { setMsg(`Copied ${Math.min(40, todo.length)} questions. Paste into Claude to re-check them.`); setText(null) }
+    else { setMsg('Copying is blocked here. Select the text below.'); setText(t) }
+  }
+  return (
+    <section class="card law-card" aria-labelledby="law-h">
+      <h3 id="law-h">Law questions</h3>
+      <p>{r.total} questions on Philippine laws and issuances: <strong>{r.fresh.length}</strong> checked in the last {STALE_MONTHS} months, <strong>{r.stale.length}</strong> checked longer ago, <strong>{r.undated.length}</strong> with no check date.</p>
+      {todo.length > 0 && <button class="btn ghost small" onClick={() => void copy()}><Icon name="copy" size={16} />Copy re-check list for Claude</button>}
+      {msg && <p class="muted small-note" role="status">{msg}</p>}
+      {text && <textarea class="fallback" rows={6} readOnly value={text} aria-label="Re-check list" />}
+    </section>
+  )
+}
 
 const PAGE = 50
 
@@ -69,6 +95,7 @@ export function Bank() {
         <div><b>{d.stations.length}</b><span>OSCE stations</span></div>
         <div><b>{unchecked}</b><span>unchecked</span></div>
       </div>
+      <LawCard />
       {d.settings.lastSync && <p class="muted small-print"><Icon name="sync" size={14} /> Last synced {new Date(d.settings.lastSync).toLocaleString()}</p>}
 
       <fieldset class="seg wide">

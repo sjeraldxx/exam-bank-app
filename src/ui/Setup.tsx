@@ -6,11 +6,12 @@ import { selectQuestions, type Scope } from '../session/select'
 import { useApp } from './state'
 import { Icon } from './Icon'
 
-type ScopeKind = 'due' | 'weak' | 'random' | 'unverified' | 'filter'
+type ScopeKind = 'due' | 'weak' | 'random' | 'unverified' | 'overconfident' | 'filter'
 const SCOPES: [ScopeKind, string, string, string][] = [
   ['random', 'Random', 'Random', 'Anything from the whole bank, unseen questions first'],
   ['due', 'Due reviews', 'Due', 'Questions the schedule says to see again now'],
   ['weak', 'Weak spots', 'Weak', 'Topics you keep missing'],
+  ['overconfident', 'Sure but wrong', 'Sure but wrong', 'Questions you got wrong while you were sure: the misconceptions most likely to cost you points'],
   ['filter', 'Choose topics', 'Topics', 'Pick subjects, courses, topics or difficulty'],
   ['unverified', 'Unchecked questions', 'Unchecked', "Questions you haven't verified yet"],
 ]
@@ -18,6 +19,7 @@ const EMPTY: Partial<Record<ScopeKind, string>> = {
   due: 'Nothing due right now. Try Random or Weak.',
   weak: 'No weak topics yet. Keep answering and they show up here.',
   unverified: 'Every question is checked.',
+  overconfident: 'No sure-but-wrong answers right now. Nice calibration.',
 }
 
 export function Setup() {
@@ -40,7 +42,7 @@ export function Setup() {
   const scope: Scope = kind === 'filter'
     ? { kind, subjects, courses, topics: topics.filter((t) => visibleTopics.includes(t)), bloom: bloom === 'any' ? undefined : bloom, qtypes }
     : { kind }
-  const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, now: now(), rand: () => 0.5, hasMedia: (p: string) => d.media.has(p), caseMedia: (id: string) => d.cases.get(id)?.media ?? [] }
+  const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, overconfident: new Set(d.overconfident), now: now(), rand: () => 0.5, hasMedia: (p: string) => d.media.has(p), caseMedia: (id: string) => d.cases.get(id)?.media ?? [] }
   const poolSize = useMemo(() => selectQuestions(d.bank, scope, Number.MAX_SAFE_INTEGER, ctx).length, [JSON.stringify(scope), d])
   const size = Math.min(count, poolSize)
 

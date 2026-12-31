@@ -5,6 +5,7 @@ import { abandon, answer, answeredCount, blockRemaining, canEnd, finish, flushAt
 import { MediaImage } from './MediaImage'
 import { useApp } from './state'
 import { Icon } from './Icon'
+import { ClaudeButtons, LawBadge, MissReasonChips } from './ReviewTools'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
 
@@ -176,6 +177,9 @@ export function Quiz() {
           )}
           {q.hook && <p class="hook">{q.hook}</p>}
           {q.contrast && <p class="muted">Often confused with {q.contrast}.</p>}
+          <LawBadge q={q} />
+          {!practice && (draft.chosen !== q.answer || draft.confidence === 'guessed') && <MissReasonChips sessionId={s.id} qid={q.id} />}
+          <ClaudeButtons q={q} chosen={draft.chosen} />
           <div class="tools">
             <label class="field inline">
               I mixed this up with

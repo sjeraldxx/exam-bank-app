@@ -10,6 +10,52 @@ import { Icon } from './Icon'
 import { streak } from '../personal/streak'
 import { useMemo } from 'preact/hooks'
 import { projection, readiness, SUBJECT_FLOOR, type SubjectState } from '../stats/readiness'
+import { calibration, REASON_ADVICE, REASON_LABEL, reasonSummary } from '../stats/calibration'
+import { MISS_REASONS } from '../domain/types'
+
+const CONF_LABEL = { sure: 'Sure', unsure: 'Unsure', guessed: 'Guessed' } as const
+
+function HowYouMiss() {
+  const { data, now, go, setSetupPreset, setRecallSet } = useApp()
+  const d = data!
+  const rows = calibration(d.events, now())
+  const reasons = reasonSummary(d.events, now())
+  const sure = rows[0]
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—')
+  return (
+    <section class="card how-miss" aria-labelledby="miss-h">
+      <h3 id="miss-h">How you miss</h3>
+      <ul class="conf-rows">
+        {rows.map((r) => (
+          <li key={r.confidence}><span>{CONF_LABEL[r.confidence]}</span><span class="muted">{r.total} answers</span><strong>{pct(r.correct, r.total)} right</strong></li>
+        ))}
+      </ul>
+      {sure.total >= 10 && sure.correct / sure.total < 0.85 && (
+        <p class="notice">When you feel sure you are right only {pct(sure.correct, sure.total)} of the time. Slow down on questions that feel easy.</p>
+      )}
+      <p><strong>{d.overconfident.length}</strong> question{d.overconfident.length === 1 ? '' : 's'} you got wrong while sure.</p>
+      <div class="row" style={{ marginTop: 0 }}>
+        {d.overconfident.length > 0 && <button class="btn primary small" onClick={() => { setSetupPreset({ kind: 'overconfident' }); go('setup') }}>Review sure-but-wrong</button>}
+        <button class="btn ghost small" onClick={() => { setRecallSet(null); go('recall') }}><Icon name="sheet" size={16} />Recall sheet</button>
+      </div>
+      <h4>Why you missed (last 30 days)</h4>
+      {reasons.total === 0 ? <p class="muted">Tag a missed question with a reason ("Didn't know it", "Misread"…) and the pattern shows up here.</p> : (
+        <>
+          <ul class="reason-rows">
+            {MISS_REASONS.map((r) => (
+              <li key={r}>
+                <span>{REASON_LABEL[r]}</span>
+                <span class="rr-bar" aria-hidden="true"><i style={{ width: `${(reasons.counts[r] / reasons.total) * 100}%` }} /></span>
+                <strong>{reasons.counts[r]}</strong>
+              </li>
+            ))}
+          </ul>
+          {reasons.top && <p class="muted">{REASON_ADVICE[reasons.top]}</p>}
+        </>
+      )}
+    </section>
+  )
+}
 
 const STATE_LABEL: Record<SubjectState, string> = { no_data: 'No data', below_floor: 'Below 50%', at_risk: 'At risk', ok: 'On track', strong: 'Strong' }
 
@@ -180,6 +226,7 @@ export function Progress() {
       )}
       </section>
 
+      <HowYouMiss />
       {d.stations.length > 0 && (() => {
         const sum = osceSummary(d.stations, d.events)
         const redo = redoList(d.stations, d.events, now())
