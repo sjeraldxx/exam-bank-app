@@ -35,7 +35,9 @@ export function recallText(items: { q: Question }[], title: string): string {
     lines.push(topic.toUpperCase())
     for (const q of qs) {
       lines.push(`• ${q.hook || firstSentence(q.explanation)}`)
-      lines.push(`  Answer: ${q.options[q.answer]}${q.contrast ? ` (vs ${q.contrast})` : ''}`)
+      const ans = q.options[q.answer] ?? ''
+      const vs = q.contrast && q.contrast.trim().toLowerCase() !== ans.trim().toLowerCase() ? ` (vs ${q.contrast})` : ''
+      lines.push(`  Answer: ${ans}${vs}`)
     }
     lines.push('')
   }

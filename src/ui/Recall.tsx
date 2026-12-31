@@ -67,7 +67,7 @@ export function Recall() {
                   {list.map(({ q, times }) => (
                     <li key={q.id}>
                       <p class="recall-hook">{q.hook || firstSentence(q.explanation)}{times > 1 && <span class="badge">missed {times}×</span>}</p>
-                      <p class="recall-ans"><strong>{q.options[q.answer]}</strong>{q.contrast && <span class="muted"> · not to be confused with {q.contrast}</span>}</p>
+                      <p class="recall-ans"><strong>{q.options[q.answer]}</strong>{q.contrast && q.contrast.trim().toLowerCase() !== q.options[q.answer]?.trim().toLowerCase() && <span class="muted"> · not to be confused with {q.contrast}</span>}</p>
                     </li>
                   ))}
                 </ul>

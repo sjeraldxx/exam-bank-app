@@ -8,7 +8,7 @@ import { Icon } from './Icon'
 import { useApp } from './state'
 
 type Source = 'set' | 'misses' | 'due' | 'weak'
-const SOURCES: [Source, string][] = [['misses', 'Recent misses'], ['due', 'Due reviews'], ['weak', 'Weak topics']]
+const SOURCES: [Source, string, string][] = [['misses', 'Recent misses', 'Misses'], ['due', 'Due reviews', 'Due'], ['weak', 'Weak topics', 'Weak']]
 const RATES = [0.85, 1, 1.15] as const
 const MAX = 40
 
@@ -85,8 +85,8 @@ export function Listen() {
             <legend>What to play</legend>
             <div class="seg-track">
               {recallSet && <label class={source === 'set' ? 'on' : ''}><input type="radio" name="lsource" checked={source === 'set'} onChange={() => setSource('set')} aria-label={recallSet.title} />Recall sheet</label>}
-              {SOURCES.map(([k, l]) => (
-                <label key={k} class={source === k ? 'on' : ''}><input type="radio" name="lsource" checked={source === k} onChange={() => setSource(k)} aria-label={l} />{l}</label>
+              {SOURCES.map(([k, l, short]) => (
+                <label key={k} class={source === k ? 'on' : ''}><input type="radio" name="lsource" checked={source === k} onChange={() => setSource(k)} aria-label={l} />{short}</label>
               ))}
             </div>
           </fieldset>
@@ -94,7 +94,7 @@ export function Listen() {
             <legend>How</legend>
             <div class="seg-track">
               <label class={mode === 'hooks' ? 'on' : ''}><input type="radio" name="lmode" checked={mode === 'hooks'} onChange={() => setMode('hooks')} aria-label="Memory hooks only" />Hooks only</label>
-              <label class={mode === 'questions' ? 'on' : ''}><input type="radio" name="lmode" checked={mode === 'questions'} onChange={() => setMode('questions')} aria-label="Questions, then answers" />Question, pause, answer</label>
+              <label class={mode === 'questions' ? 'on' : ''}><input type="radio" name="lmode" checked={mode === 'questions'} onChange={() => setMode('questions')} aria-label="Questions, then answers" />Full questions</label>
             </div>
           </fieldset>
 
@@ -118,7 +118,7 @@ export function Listen() {
           <p class="muted small-note">Keep the screen on while listening: iPads and iPhones stop reading when the screen locks. Listening doesn't change your review schedule.</p>
           {queue.length > 0 && (
             <ol class="listen-queue">
-              {queue.map((q, i) => <li key={q.id} class={i === qi ? 'on' : ''}><button onClick={() => jump(i)}>{q.topic}: {(q.hook || q.stem).slice(0, 80)}</button></li>)}
+              {queue.map((q, i) => <li key={q.id} class={i === qi ? 'on' : ''}><button onClick={() => jump(i)}><span class="lq-n">{i + 1}.</span> {q.topic}: {(q.hook || q.stem).slice(0, 80)}</button></li>)}
             </ol>
           )}
         </>
