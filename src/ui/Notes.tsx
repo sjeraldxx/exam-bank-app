@@ -229,7 +229,7 @@ export function Notes() {
       {results ? (
         <section aria-label="Search results" class="notes-results">
           {busy && <p class="notice" role="status">{busy}</p>}
-          <p class="muted">{results.length ? `Found in ${results.length} note${results.length === 1 ? '' : 's'}` : 'No matches.'}{missing.length ? ` ${missing.length} note${missing.length === 1 ? ' is' : 's are'} not searchable yet.` : ''}</p>
+          <p class="muted">{results.length ? `Found in ${results.length} note${results.length === 1 ? '' : 's'}.` : 'No matches.'}{missing.length ? ` ${missing.length} note${missing.length === 1 ? ' is' : 's are'} not searchable yet.` : ''}</p>
           <ul class="result-list">
             {results.map((r) => (
               <li key={r.file.path}>
