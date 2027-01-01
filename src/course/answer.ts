@@ -1,8 +1,13 @@
 const ABBR: [RegExp, string][] = [[/\bn\b/g, 'nerve'], [/\ba\b/g, 'artery'], [/\bv\b/g, 'vein'], [/\bm\b/g, 'muscle'], [/\blig\b/g, 'ligament'], [/\bmm\b/g, 'muscles'], [/\bnn\b/g, 'nerves']]
 
-/** Lowercase, no punctuation or hyphens, common abbreviations written out ("n." → "nerve"). */
+const ROMAN: Record<string, string> = { i: '1', ii: '2', iii: '3', iv: '4', v: '5' }
+
+/** Lowercase, no punctuation or hyphens, common abbreviations written out ("n." → "nerve"), numbers split from units ("2ml" → "2 ml") and Roman numerals after type, grade, class or stage read as digits. */
 export function normalize(s: string): string {
-  let t = s.toLowerCase().replace(/[-‐–]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+  let t = s.toLowerCase().replace(/[-‐–]/g, '').replace(/[^a-z0-9\s]/g, ' ')
+  t = t.replace(/(\d)([a-z])/g, '$1 $2')
+  t = t.replace(/\b(type|grade|class|stage) (iv|iii|ii|i|v)\b/g, (_, w: string, r: string) => `${w} ${ROMAN[r]}`)
+  t = t.replace(/\s+/g, ' ').trim()
   for (const [re, full] of ABBR) t = t.replace(re, full)
   return t
 }

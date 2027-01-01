@@ -43,3 +43,17 @@ it('never accepts the opposite structure or a different number', () => {
 it('rejects an answer that is a near miss of a listed wrong answer', () => {
   expect(matches('femorl', 'Indirect inguinal', ['indirect'], ['femoral'])).toBe(false)
 })
+
+it('reads Roman numerals after type, grade, class or stage as numbers, so type I and type III never swap', () => {
+  expect(normalize('Type III collagen')).toBe('type 3 collagen')
+  expect(matches('type 3 collagen', 'Type III collagen', [])).toBe(true)
+  expect(matches('type I collagen', 'Type III collagen', [])).toBe(false)
+  expect(matches('type III collagen', 'Type I collagen', [])).toBe(false)
+  expect(matches('grade 4', 'Grade IV', [])).toBe(true)
+})
+
+it('separates a number from the unit typed straight after it', () => {
+  expect(matches('2mL/kg/%', '2 mL/kg/%', [])).toBe(true)
+  expect(matches('0.5ml/kg/hr', '0.5 ml/kg/hr', [])).toBe(true)
+  expect(matches('3ml/kg/%', '2 mL/kg/%', [])).toBe(false)
+})
