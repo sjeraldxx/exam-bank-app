@@ -13,6 +13,8 @@ import { confusionPairs, topicStatuses, type TopicInfo } from '../stats/coverage
 import { overconfident } from '../stats/calibration'
 import { normalizeQuestion, type Settings, type Store } from '../store/db'
 import { GitHub } from '../sync/github'
+import type { Lesson } from '../course/types'
+import { dueRecall, lessonProgress, recallSchedule } from '../course/progress'
 import { needsFullSync, sync } from '../sync/sync'
 
 export interface Deps {
@@ -45,6 +47,10 @@ export interface Data {
   name?: string
   /** Questions last answered wrong while sure. */
   overconfident: string[]
+  /** Synced course lessons, diagram SVGs by id, and the recall items due now. */
+  lessons: Lesson[]
+  svgs: Map<string, string>
+  recallDue: string[]
 }
 
 export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
@@ -102,7 +108,7 @@ export function guessDevice(): string {
   return 'browser'
 }
 
-interface Extra { cases: Case[]; credits: Map<string, Credit>; media: Set<string>; stations: Station[] }
+interface Extra { cases: Case[]; credits: Map<string, Credit>; media: Set<string>; stations: Station[]; lessons: Lesson[]; svgs: Map<string, string> }
 
 function derive(bank: Question[], events: Event[], settings: Settings, now: Date, extra: Extra): Data {
   const overlay = verifiedOverlay(events)
@@ -130,6 +136,9 @@ function derive(bank: Question[], events: Event[], settings: Settings, now: Date
     stations: extra.stations,
     name: currentName(events),
     overconfident: overconfident(events, b),
+    lessons: extra.lessons,
+    svgs: extra.svgs,
+    recallDue: dueRecall(recallSchedule(events), now, extra.lessons, lessonProgress(events).done),
   }
 }
 
@@ -152,16 +161,16 @@ export function useAppState(deps: Deps): AppCtx {
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
-    const [bank, events, settings, cases, credits, mediaIdx, stations] = await Promise.all([
+    const [bank, events, settings, cases, credits, mediaIdx, stations, course] = await Promise.all([
       deps.store.getQuestions(), deps.store.getEvents(), deps.store.getSettings(),
-      deps.store.getCases(), deps.store.getCredits(), deps.store.mediaIndex(), deps.store.getStations(),
+      deps.store.getCases(), deps.store.getCredits(), deps.store.mediaIndex(), deps.store.getStations(), deps.store.getCourse(),
     ])
     if (!settings.device) {
       settings.device = guessDevice()
       await deps.store.setSettings({ device: settings.device })
     }
     settingsRef.current = settings
-    setData(derive(bank, events, settings, now(), { cases, credits, media: new Set(mediaIdx.keys()), stations }))
+    setData(derive(bank, events, settings, now(), { cases, credits, media: new Set(mediaIdx.keys()), stations, lessons: course.lessons, svgs: course.svgs }))
   }, [deps.store])
 
   const github = useCallback(() => (settingsRef.current ? makeGitHub(settingsRef.current) : null), [])

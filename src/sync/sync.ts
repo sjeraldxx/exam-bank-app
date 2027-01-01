@@ -1,6 +1,7 @@
 import { parseBank, serializeBank, type ParseResult } from '../csv/bank'
 import { parseCases, parseCredits } from '../csv/cases'
 import { parseStation } from '../osce/station'
+import { checkDiagram, parseLesson } from '../course/parse'
 import type { Event } from '../domain/types'
 import { eventFilePath, fromJsonl, mergeEvents, toJsonl } from '../events/log'
 import type { Store } from '../store/db'
@@ -147,6 +148,40 @@ async function pull(store: Store, gh: GitHub) {
     await store.replaceStationFile(path, r.station)
   }
   for (const stale of new Set((await store.getStations()).map((s) => s.file))) if (!stationFiles.includes(stale)) await store.replaceStationFile(stale, null)
+
+  // Course: diagrams first, so each changed lesson is checked against the drawings it uses.
+  const courseLocal = await store.getCourse()
+  const svgFiles = paths('course/diagrams/', '.svg')
+  for (const path of svgFiles) {
+    if (unchanged(path)) continue
+    const file = await gh.get(path)
+    if (!file) continue
+    remember(path, file.sha, [])
+    await store.putCourseFile(path, { svg: file.text })
+  }
+  const svgs = (await store.getCourse()).svgs
+  const lessonFiles = paths('course/lessons/', '.json')
+  for (const path of lessonFiles) {
+    if (unchanged(path)) continue
+    const file = await gh.get(path)
+    if (!file) continue
+    const r = parseLesson(file.text, path)
+    const found = [...r.errors]
+    if (r.lesson) for (const d of r.lesson.diagrams) {
+      const svg = svgs.get(d.id)
+      if (!svg) found.push(`diagram ${d.id}: course/diagrams/${d.id}.svg is missing`)
+      else found.push(...checkDiagram(d, svg))
+    }
+    if (found.length) {
+      // Not remembered as synced, so it is checked again next time (a missing diagram may arrive later).
+      remember(path, 'retry', [`${path}: ${found.slice(0, 3).join('; ')} — lesson skipped.`])
+      continue // keep any copy already on the device
+    }
+    remember(path, file.sha, [])
+    await store.putCourseFile(path, { lesson: r.lesson! })
+  }
+  const courseNow = new Set([...svgFiles, ...lessonFiles])
+  for (const stale of courseLocal.files) if (!courseNow.has(stale)) await store.putCourseFile(stale, null)
 
   // Images: only those something uses, only when changed
   const referenced = new Set<string>()
