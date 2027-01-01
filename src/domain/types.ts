@@ -69,9 +69,20 @@ export type MockBlockEvent = {
   subject: SubjectCode; total: number; correct: number; secondsUsed: number
 }
 
+/** A bookmark or highlight in a note (by the PDF's content sha); the latest event per markId wins. */
+export interface MarkRect { x: number; y: number; w: number; h: number }
+export type NoteMarkEvent = {
+  kind: 'notemark'; id: string; at: string; device: string; sha: string; markId: string
+  type: 'bookmark' | 'highlight'; page: number; text?: string; rects?: MarkRect[]; deleted?: boolean
+}
+/** The PLE subject a note is about; the latest tag per note wins (null clears it). */
+export type NoteTagEvent = { kind: 'notetag'; id: string; at: string; device: string; sha: string; subject: SubjectCode | null }
+/** Where reading stopped, recorded when a note is closed, so other devices open at the same page. */
+export type NoteReadEvent = { kind: 'noteread'; id: string; at: string; device: string; sha: string; page: number }
+
 export type Event =
   | AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent | ProfileEvent
-  | PlanEvent | MissTagEvent | MockStartEvent | MockBlockEvent
+  | PlanEvent | MissTagEvent | MockStartEvent | MockBlockEvent | NoteMarkEvent | NoteTagEvent | NoteReadEvent
 
 // ── OSCE (phase 3) ──────────────────────────────────────────────
 export type Ward = 'IM' | 'PEDIA' | 'OB' | 'SURG' | 'FCM' | 'PSYCH'
