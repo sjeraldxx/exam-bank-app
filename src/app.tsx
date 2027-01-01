@@ -15,12 +15,15 @@ import { Mock } from './ui/Mock'
 import { Plan } from './ui/Plan'
 import { Recall } from './ui/Recall'
 import { Listen } from './ui/Listen'
+import { Notes } from './ui/Notes'
+import { NoteReader } from './ui/NoteReader'
 import { RAIL_QUERY, useMedia } from './ui/useMedia'
 import { useEffect, useState } from 'preact/hooks'
 
 const TABS: { route: Route; label: string; icon: IconName }[] = [
   { route: 'home', label: 'Study', icon: 'study' },
   { route: 'progress', label: 'Progress', icon: 'progress' },
+  { route: 'notes', label: 'Notes', icon: 'notes' },
   { route: 'bank', label: 'Bank', icon: 'bank' },
   { route: 'settings', label: 'Settings', icon: 'settings' },
 ]
@@ -29,7 +32,7 @@ function Shell({ deps }: { deps: Deps }) {
   const app = useAppState(deps)
   const { route, data, go, session } = app
   const rail = useMedia(RAIL_QUERY)
-  const inSession = route === 'quiz' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
+  const inSession = route === 'quiz' || route === 'note' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
   const navShown = !inSession && !(data && !data.settings.welcomed && !data.name)
   const pills = (
     <>
@@ -69,6 +72,8 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'plan' && <Plan />}
               {route === 'recall' && <Recall />}
               {route === 'listen' && <Listen />}
+              {route === 'notes' && <Notes />}
+              {route === 'note' && <NoteReader />}
             </>
           )}
         </main>
