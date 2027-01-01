@@ -26,9 +26,16 @@ const P: Record<string, string> = {
   play: '<path d="M7 5l12 7-12 7z"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   skip: '<path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/>',
+  notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  minus: '<path d="M5 12h14"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
 }
-export const ICON_NAMES = ['study', 'progress', 'bank', 'settings', 'sync', 'check', 'flame', 'back', 'chevron', 'chevronDown', 'target', 'osce', 'sliders', 'search', 'flag', 'plus', 'sparkle', 'moon', 'close', 'image', 'clock', 'headphones', 'sheet', 'copy', 'play', 'pause', 'skip'] as const
+export const ICON_NAMES = ['study', 'progress', 'bank', 'settings', 'sync', 'check', 'flame', 'back', 'chevron', 'chevronDown', 'target', 'osce', 'sliders', 'search', 'flag', 'plus', 'sparkle', 'moon', 'close', 'image', 'clock', 'headphones', 'sheet', 'copy', 'play', 'pause', 'skip', 'notes', 'folder', 'file', 'more', 'upload', 'download', 'minus'] as const
 export type IconName = (typeof ICON_NAMES)[number]
 
 export function Icon({ name, size = 22, label }: { name: IconName; size?: number; label?: string }) {

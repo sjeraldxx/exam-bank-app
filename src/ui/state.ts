@@ -23,7 +23,7 @@ export interface Deps {
   initialRoute?: Route
 }
 
-export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen'
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note'
 
 export interface Data {
   bank: Question[]
@@ -76,6 +76,11 @@ export interface AppCtx {
   /** Questions handed to the recall sheet or the listen screen (null = pick a date range there). */
   recallSet: RecallSet | null
   setRecallSet: (s: RecallSet | null) => void
+  /** Folder shown in Notes, and the note open in the reader. */
+  notesFolder: string
+  setNotesFolder: (f: string) => void
+  openNote: { path: string; sha: string } | null
+  setOpenNote: (n: { path: string; sha: string } | null) => void
 }
 export interface RecallSet { title: string; qids: string[] }
 
@@ -136,6 +141,8 @@ export function useAppState(deps: Deps): AppCtx {
   const [activeStation, setActiveStationRaw] = useState<ActiveStation | null>(null)
   const [openStation, setOpenStation] = useState<string | null>(null)
   const [recallSet, setRecallSet] = useState<RecallSet | null>(null)
+  const [notesFolder, setNotesFolder] = useState('notes')
+  const [openNote, setOpenNote] = useState<{ path: string; sha: string } | null>(null)
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
@@ -225,8 +232,8 @@ export function useAppState(deps: Deps): AppCtx {
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
-      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet,
+      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote,
     }),
-    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet],
+    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote],
   )
 }

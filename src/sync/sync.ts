@@ -5,6 +5,7 @@ import type { Event } from '../domain/types'
 import { eventFilePath, fromJsonl, mergeEvents, toJsonl } from '../events/log'
 import type { Store } from '../store/db'
 import { GitHub, SyncError } from './github'
+import { NOTES_ROOT, noteFiles } from '../notes/model'
 
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   try {
@@ -40,7 +41,8 @@ type ShaCache = Record<string, { sha: string; problems: string[] }>
  * sync are downloaded. Problems found in a file are remembered with its sha, so they keep showing.
  */
 async function pull(store: Store, gh: GitHub) {
-  const tree = await gh.tree()
+  const entries = await gh.treeEntries()
+  const tree = new Map(entries.map((t) => [t.path, t.sha]))
   const old = await store.getShas()
   const shas: ShaCache = {}
   const problems: string[] = []
@@ -181,6 +183,23 @@ async function pull(store: Store, gh: GitHub) {
     remember(path, file.sha, [])
     pulledEvents += evs.length
   }
+
+  // Notes: the file list always; the PDFs themselves only for folders kept offline (others download when opened).
+  const notes = entries.filter((e) => e.path.startsWith(NOTES_ROOT + '/'))
+  await store.setNotesIndex(notes)
+  const { offline } = await store.getNotesLocal()
+  const have = await store.noteBlobShas()
+  const live = new Set(notes.map((n) => n.sha))
+  for (const n of noteFiles(notes)) {
+    if (have.has(n.sha) || !offline.some((f) => n.path.startsWith(f + '/'))) continue
+    try {
+      await store.putNoteBlob(n.sha, await gh.getBlob(n.sha))
+    } catch (e) {
+      if (e instanceof SyncError && (e.kind === 'network' || e.kind === 'auth' || e.kind === 'rate')) throw e
+      problems.push(`${n.path}: couldn't download for offline reading — will retry next sync.`)
+    }
+  }
+  for (const sha of have.keys()) if (!live.has(sha)) await store.deleteNoteBlob(sha)
 
   await store.setShas(shas)
   await store.setSettings({ fileProblems: problems })

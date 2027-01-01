@@ -2,6 +2,7 @@ import { openDB, type IDBPDatabase } from 'idb'
 import { EXAM_SECONDS_DEFAULT } from '../domain/config'
 import type { Case, Credit } from '../csv/cases'
 import type { Event, Question, Station } from '../domain/types'
+import type { NoteFile } from '../notes/model'
 
 export interface Settings {
   token?: string
@@ -46,7 +47,21 @@ export interface Store {
   getMedia(path: string): Promise<Blob | null>
   mediaIndex(): Promise<Map<string, string>>
   deleteMedia(path: string): Promise<void>
+  /** Every file under notes/ in the repo (PDFs and folder markers), from the last sync. */
+  getNotesIndex(): Promise<NoteFile[]>
+  setNotesIndex(files: NoteFile[]): Promise<void>
+  /** Downloaded note files, by content sha. */
+  putNoteBlob(sha: string, blob: Blob): Promise<void>
+  getNoteBlob(sha: string): Promise<Blob | null>
+  noteBlobShas(): Promise<Map<string, number>>
+  deleteNoteBlob(sha: string): Promise<void>
+  /** Reading state kept on this device: last page and last opened per note, and folders to keep offline. */
+  getNotesLocal(): Promise<NotesLocal>
+  setNotesLocal(p: Partial<NotesLocal>): Promise<void>
 }
+
+export interface NotesLocal { lastPage: Record<string, number>; lastOpened: Record<string, string>; offline: string[] }
+const EMPTY_NOTES_LOCAL: NotesLocal = { lastPage: {}, lastOpened: {}, offline: [] }
 
 /** Questions saved by the phase 1 app stored media as text and had no case or row; bring them to the current shape. */
 export function normalizeQuestion(q: any): Question {
@@ -62,7 +77,7 @@ export function normalizeQuestion(q: any): Question {
 const sortByAt = (a: Event, b: Event) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1)
 
 export async function openStore(name = 'exam-bank'): Promise<Store> {
-  const db: IDBPDatabase = await openDB(name, 2, {
+  const db: IDBPDatabase = await openDB(name, 3, {
     upgrade(d, oldVersion) {
       if (oldVersion < 1) {
         d.createObjectStore('questions', { keyPath: 'id' }).createIndex('file', 'file')
@@ -75,6 +90,7 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
         d.createObjectStore('stations', { keyPath: 'id' }).createIndex('file', 'file')
         d.createObjectStore('media') // key: path → { sha, blob }
       }
+      if (oldVersion < 3) d.createObjectStore('notefiles') // key: content sha → Blob
     },
   })
   const replaceByFile = async (storeName: 'cases' | 'stations', file: string, items: { id: string }[]) => {
@@ -173,6 +189,38 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
     async setSettings(p) {
       const cur = (await db.get('kv', 'settings')) ?? {}
       await db.put('kv', { ...cur, ...p }, 'settings')
+    },
+    async getNotesIndex() {
+      return (await db.get('kv', 'notesIndex')) ?? []
+    },
+    async setNotesIndex(files) {
+      await db.put('kv', files, 'notesIndex')
+    },
+    async putNoteBlob(sha, blob) {
+      await db.put('notefiles', blob, sha)
+    },
+    async getNoteBlob(sha) {
+      return ((await db.get('notefiles', sha)) as Blob | undefined) ?? null
+    },
+    async noteBlobShas() {
+      const tx = db.transaction('notefiles')
+      const out = new Map<string, number>()
+      let cur = await tx.store.openCursor()
+      while (cur) {
+        out.set(String(cur.key), (cur.value as Blob).size ?? 0)
+        cur = await cur.continue()
+      }
+      return out
+    },
+    async deleteNoteBlob(sha) {
+      await db.delete('notefiles', sha)
+    },
+    async getNotesLocal() {
+      return { ...EMPTY_NOTES_LOCAL, ...((await db.get('kv', 'notesLocal')) ?? {}) }
+    },
+    async setNotesLocal(p) {
+      const cur = (await db.get('kv', 'notesLocal')) ?? {}
+      await db.put('kv', { ...EMPTY_NOTES_LOCAL, ...cur, ...p }, 'notesLocal')
     },
   }
 }
