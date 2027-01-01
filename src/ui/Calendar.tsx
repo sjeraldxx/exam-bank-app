@@ -259,6 +259,13 @@ function BlockRow({ p, date, b, now, past, open, onToggle }: { p: P; date: strin
       {open && (
         <div class="block-more">
           {b.course && <p class="small-note">{b.course}</p>}
+          {study && (app.data?.recallDue.length ?? 0) > 0 && (
+            <div class="row tight">
+              <button class="btn primary small" onClick={() => { app.setCourseNav({ recall: app.data!.recallDue.slice(0, 30) }); app.go('courserecall') }}>
+                <Icon name="layers" size={18} />Anatomy course review ({app.data!.recallDue.length} due)
+              </button>
+            </div>
+          )}
           {study && b.subject && (
             <div class="row tight">
               <button class="btn ghost small" onClick={() => { app.setSetupPreset({ kind: 'filter', subjects: [b.subject!] }); app.go('setup') }}>Practice {subjectName(b.subject)} questions</button>

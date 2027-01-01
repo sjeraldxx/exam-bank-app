@@ -96,3 +96,19 @@ test('the week view lists classes per day and opens a day', async () => {
   expect(screen.getByText('Pediatrics')).toBeTruthy()
   expect(screen.getByText('Pharmacology')).toBeTruthy()
 })
+
+test('a study block offers the anatomy course reviews when some are due', async () => {
+  const { parseLesson } = await import('../../src/course/parse')
+  const { lessonJson, SVG } = await import('../helpers/course')
+  await renderApp({
+    seed: async (store: any) => {
+      await store.putCourseFile('course/lessons/01.json', { lesson: parseLesson(JSON.stringify(lessonJson()), 'course/lessons/01.json').lesson })
+      await store.putCourseFile('course/diagrams/wall.svg', { svg: SVG })
+    },
+    events: [{ kind: 'lessondone', id: 'ld', at: '2026-12-10T00:00:00.000Z', device: 'phone', lessonId: 'wall-layers' } as any],
+  })
+  await openCalendar()
+  fireEvent.click(screen.getByRole('button', { name: /weekly review: fch2/i, expanded: false }))
+  click(/anatomy course review \(4 due\)/i)
+  expect(await screen.findByRole('region', { name: /recall 1 of 4/i })).toBeTruthy()
+})
