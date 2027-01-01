@@ -49,12 +49,12 @@ export function parseLesson(text: string, file: string): { lesson: Lesson | null
         break
       }
       case 'table': {
-        const columns = strs(s.columns)
+        const columns: string[] = Array.isArray(s.columns) ? s.columns.map((c: unknown) => (typeof c === 'string' ? c.trim() : '')) : []
         const rows = (Array.isArray(s.rows) ? s.rows : []).map((r: any) => ({
           cells: Array.isArray(r?.cells) ? r.cells.map((c: unknown) => (typeof c === 'string' ? c.trim() : '')) : [],
           ...(Array.isArray(r?.test) ? { test: r.test.filter((n: unknown) => Number.isInteger(n)) } : {}),
         }))
-        need(columns.length > 0 && rows.length > 0, `${at}: a table needs columns and rows`)
+        need(columns.some(Boolean) && rows.length > 0, `${at}: a table needs columns and rows`)
         rows.forEach((r: { cells: string[] }, ri: number) => need(r.cells.length === columns.length, `${at}: row ${ri + 1} has ${r.cells.length} cells, expected ${columns.length}`))
         steps.push({ type: 'table', columns, rows })
         break

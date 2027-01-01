@@ -14,6 +14,12 @@ describe('parseLesson', () => {
     expect(lesson!.diagrams[0].parts[1].aliases).toEqual(['external oblique muscle'])
   })
 
+  it('keeps a blank corner header in a table', () => {
+    const { lesson, errors } = parse({ steps: [{ type: 'table', columns: ['', 'A', 'B'], rows: [{ cells: ['Row', '1', '2'] }] }], items: [{ id: 'c', type: 'cell', step: 0, row: 0, col: 2 }] })
+    expect(errors).toEqual([])
+    expect((lesson!.steps[0] as any).columns).toEqual(['', 'A', 'B'])
+  })
+
   it('rejects bad JSON', () => {
     const r = parseLesson('{nope', 'x.json')
     expect(r.lesson).toBeNull()
