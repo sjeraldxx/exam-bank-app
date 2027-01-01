@@ -18,6 +18,7 @@ import { Listen } from './ui/Listen'
 import { Notes } from './ui/Notes'
 import { NoteReader } from './ui/NoteReader'
 import { Calendar } from './ui/Calendar'
+import { Reminders } from './ui/Reminders'
 import { RAIL_QUERY, useMedia } from './ui/useMedia'
 import { useEffect, useState } from 'preact/hooks'
 
@@ -80,6 +81,7 @@ function Shell({ deps }: { deps: Deps }) {
             </>
           )}
         </main>
+        {data && data.settings.welcomed && <Reminders />}
         {navShown && (
           <nav class="tabbar" aria-label="Sections">
             {TABS.map((t) => (

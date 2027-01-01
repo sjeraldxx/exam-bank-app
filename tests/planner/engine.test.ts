@@ -175,3 +175,19 @@ describe('nowAndNext', () => {
 })
 
 void ev
+
+import { dueReminders } from '../../src/planner/engine'
+describe('dueReminders', () => {
+  const s = plannerState(seq([{ kind: 'calitem', itemId: 'x', itemKind: 'event', date: '2027-01-04', title: 'Group study', start: '20:00', end: '21:00', alert: 30 }]))
+  const day = dayPlan(s, '2027-01-04')
+  it('fires from the reminder time until 10 minutes after the start, once', () => {
+    expect(dueReminders(s, day, toMin('19:29'), false, new Set())).toEqual([])
+    expect(dueReminders(s, day, toMin('19:30'), false, new Set()).map((b) => b.ref)).toEqual(['x'])
+    expect(dueReminders(s, day, toMin('20:10'), false, new Set())).toEqual([])
+    expect(dueReminders(s, day, toMin('19:45'), false, new Set(['2027-01-04|x|1200']))).toEqual([])
+  })
+  it('includes routine reminders only when turned on', () => {
+    expect(dueReminders(s, day, toMin('07:08'), false, new Set())).toEqual([])
+    expect(dueReminders(s, day, toMin('07:08'), true, new Set()).map((b) => b.ref)).toEqual(['mon-go'])
+  })
+})

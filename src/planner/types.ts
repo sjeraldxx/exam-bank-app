@@ -37,7 +37,7 @@ export interface TemplateBlock {
 
 /** How a date is run: the regular class week, a plain routine day, an exam day or a rest day. */
 export type DayType = 'regular' | 'normal' | 'exam' | 'rest'
-export const DAY_TYPE_LABEL: Record<DayType, string> = { regular: 'Class week', normal: 'Normal day', exam: 'Exam day', rest: 'Rest day' }
+export const DAY_TYPE_LABEL: Record<DayType, string> = { regular: 'Class day', normal: 'Normal day', exam: 'Exam day', rest: 'Rest day' }
 export const DAY_TYPE_HELP: Record<DayType, string> = {
   regular: 'Your class schedule for this weekday',
   normal: 'Routine and study, no classes (holidays, suspended classes)',
