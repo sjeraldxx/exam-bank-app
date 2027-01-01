@@ -173,14 +173,14 @@ export function Notes() {
         </p>
       )}
 
-      <nav class="crumbs" aria-label="Folder path">
+      {folder !== NOTES_ROOT && <nav class="crumbs" aria-label="Folder path">
         {crumbs.map((c, i) => (
           <span key={c}>
             {i > 0 && <span class="crumb-sep" aria-hidden="true">/</span>}
             {i === crumbs.length - 1 ? <strong aria-current="page">{folderLabel(c)}</strong> : <button class="linkbtn" onClick={() => { setFolder(c); setPanel(null) }}>{folderLabel(c)}</button>}
           </span>
         ))}
-      </nav>
+      </nav>}
 
       <div class="notes-bar">
         <button class="btn primary small" disabled={!online || !!busy} onClick={() => fileInput.current?.click()}><Icon name="upload" size={18} />Upload PDFs</button>
