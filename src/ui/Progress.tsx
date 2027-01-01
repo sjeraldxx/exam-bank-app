@@ -8,7 +8,8 @@ import { WARD_LABEL } from './osceLabels'
 import { useApp } from './state'
 import { Icon } from './Icon'
 import { streak } from '../personal/streak'
-import { useMemo } from 'preact/hooks'
+import { useEffect, useMemo } from 'preact/hooks'
+import { noteTags } from '../notes/marks'
 import { projection, readiness, SUBJECT_FLOOR, type SubjectState } from '../stats/readiness'
 import { calibration, REASON_ADVICE, REASON_LABEL, reasonSummary } from '../stats/calibration'
 import { MISS_REASONS } from '../domain/types'
@@ -60,11 +61,21 @@ function HowYouMiss() {
 const STATE_LABEL: Record<SubjectState, string> = { no_data: 'No data', early: 'Early estimate', below_floor: 'Below 50%', at_risk: 'At risk', ok: 'On track', strong: 'Strong' }
 
 function Readiness() {
-  const { data, now, go } = useApp()
+  const { data, now, go, setNotesSubject, store } = useApp()
   const d = data!
   const r = useMemo(() => readiness(d.bank, d.events, now()), [d.events, d.bank])
   const p = projection(r)
   const pct = (x: number) => `${Math.round(x * 100)}%`
+  // Notes tagged per subject (counting notes still in the repo), to link weak subjects to reading.
+  const [notesPerSubject, setNotesPerSubject] = useState<Map<string, number>>(new Map())
+  useEffect(() => {
+    void store.getNotesIndex().then((idx) => {
+      const live = new Set(idx.map((n) => n.sha))
+      const m = new Map<string, number>()
+      for (const [sha, s] of noteTags(d.events)) if (live.has(sha)) m.set(s, (m.get(s) ?? 0) + 1)
+      setNotesPerSubject(m)
+    })
+  }, [d.events])
   return (
     <section class="card readiness" aria-labelledby="ready-h">
       <h3 id="ready-h">Board readiness</h3>
@@ -77,7 +88,7 @@ function Readiness() {
       <ul class="ready-rows">
         {r.map((x) => (
           <li key={x.subject} class={`rs-${x.state}`}>
-            <span class="rr-name"><strong>{SUBJECTS[x.subject].name}</strong><small>{STATE_LABEL[x.state]} · {pct(x.coverage)} of questions seen</small></span>
+            <span class="rr-name"><strong>{SUBJECTS[x.subject].name}</strong><small>{STATE_LABEL[x.state]} · {pct(x.coverage)} of questions seen{notesPerSubject.get(x.subject) ? <> · <button class="linkbtn inline" onClick={() => { setNotesSubject(x.subject); go('notes') }}>{notesPerSubject.get(x.subject)} note{notesPerSubject.get(x.subject) === 1 ? '' : 's'}</button></> : null}</small></span>
             <span class="rr-bar" aria-hidden="true"><i style={{ width: pct(x.estimate) }} /><b style={{ left: pct(SUBJECT_FLOOR) }} /><b class="pass" style={{ left: '75%' }} /></span>
             <span class="rr-pct">{x.evidence ? pct(x.estimate) : '—'}</span>
           </li>

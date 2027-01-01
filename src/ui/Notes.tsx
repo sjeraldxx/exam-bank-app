@@ -7,6 +7,8 @@ import {
 } from '../notes/model'
 import { extractPages, indexNotes, textChange, unindexed } from '../notes/indexer'
 import { gitBlobSha, searchNotes, textPath } from '../notes/text'
+import { noteMarks, noteTags } from '../notes/marks'
+import { SUBJECT_CODES, SUBJECTS } from '../domain/config'
 import { Icon } from './Icon'
 import { useApp } from './state'
 
@@ -16,6 +18,7 @@ type Panel =
   | { kind: 'move'; path: string }
   | { kind: 'delete'; path: string; isFile: boolean }
   | { kind: 'menu'; path: string; isFile: boolean }
+  | { kind: 'link' }
 
 const folderLabel = (path: string) => (path === NOTES_ROOT ? 'Notes' : baseName(path))
 
@@ -26,7 +29,7 @@ function ago(iso: string | undefined, now: Date): string {
 }
 
 export function Notes() {
-  const { store, github, now, go, notesFolder: folder, setNotesFolder: setFolder, setOpenNote, data } = useApp()
+  const { store, github, now, go, notesFolder: folder, setNotesFolder: setFolder, setOpenNote, data, notesSubject, setNotesSubject } = useApp()
   const [index, setIndex] = useState<NoteFile[] | null>(null)
   const [local, setLocal] = useState<NotesLocal>({ lastPage: {}, lastOpened: {}, offline: [] })
   const [have, setHave] = useState<Map<string, number>>(new Map())
@@ -85,7 +88,7 @@ export function Notes() {
     }
   }
 
-  const upload = async (list: FileList | null) => {
+  const upload = async (list: FileList | File[] | null) => {
     const picked = [...(list ?? [])]
     if (!picked.length) return
     const tooBig = picked.filter((f) => f.size > MAX_FILE_BYTES)
@@ -140,6 +143,32 @@ export function Notes() {
     }
   }
 
+  /** Google Drive share links point at a viewer page; ask for the file itself instead. */
+  const directUrl = (u: string) => {
+    const m = /drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/.exec(u)
+    return m ? `https://drive.google.com/uc?export=download&id=${m[1]}` : u
+  }
+  const fromLink = async () => {
+    const url = name.trim()
+    if (!/^https?:\/\//i.test(url)) return setMsg({ text: 'Paste a full link starting with https://', bad: true })
+    setBusy('Downloading from the link…'); setMsg(null)
+    let blob: Blob
+    try {
+      const res = await fetch(directUrl(url))
+      if (!res.ok) throw new Error(String(res.status))
+      blob = await res.blob()
+    } catch {
+      setBusy(null)
+      return setMsg({ text: "That site doesn't let apps download its files directly. Open the link in Safari, save the PDF to Files, then use Upload PDFs.", bad: true })
+    }
+    setBusy(null)
+    const head = new TextDecoder().decode(new Uint8Array(await blob.slice(0, 5).arrayBuffer()))
+    if (head !== '%PDF-') return setMsg({ text: "The link didn't lead to a PDF file (it may be a web page or need a sign-in). Save the PDF to Files, then use Upload PDFs.", bad: true })
+    const fname = decodeURIComponent(url.split(/[?#]/)[0].split('/').pop() || 'Downloaded') || 'Downloaded'
+    setPanel(null)
+    await upload([new File([await blob.arrayBuffer()], /\.pdf$/i.test(fname) ? fname : `${fname}.pdf`, { type: 'application/pdf' })])
+  }
+
   const moveTo = async (to: string) => {
     if (panel?.kind !== 'move') return
     const p = movePlan(entries, panel.path, to)
@@ -183,6 +212,15 @@ export function Notes() {
 
   const open = (f: NoteFile, page?: number) => { setOpenNote({ path: f.path, sha: f.sha, page, query: page ? query : undefined }); go('note') }
   const missing = useMemo(() => unindexed(entries, texts), [entries, texts])
+  const tags = useMemo(() => noteTags(data?.events ?? []), [data?.events])
+  const markCount = useMemo(() => noteMarks(data?.events ?? []), [data?.events])
+  const tagged = SUBJECT_CODES.map((c) => ({ c, files: pdfs.filter((f) => tags.get(f.sha) === c) })).filter((x) => x.files.length)
+  const subjectFiles = notesSubject ? pdfs.filter((f) => tags.get(f.sha) === notesSubject) : null
+  const fileMeta = (f: NoteFile) => {
+    const t = tags.get(f.sha)
+    const m = markCount.get(f.sha)?.length ?? 0
+    return `${formatBytes(f.size)}${t ? ` · ${SUBJECTS[t].name}` : ''}${m ? ` · ${m} mark${m === 1 ? '' : 's'}` : ''}${have.has(f.sha) ? ' · on this device' : ''}${local.lastOpened[f.sha] ? ` · ${ago(local.lastOpened[f.sha], now())}` : ''}${local.lastPage[f.sha] ? `, page ${local.lastPage[f.sha]}` : ''}`
+  }
   const results = useMemo(() => (query.trim() ? searchNotes(pdfs, texts, query) : null), [query, entries, texts])
   const makeSearchable = async () => {
     const gh = github()
@@ -200,7 +238,7 @@ export function Notes() {
   }
   const startPanel = (p: Panel, initial = '') => { setPanel(p); setName(initial); setMsg(null) }
 
-  const sheetTarget = panel && panel.kind !== 'newfolder' ? panel.path : null
+  const sheetTarget = panel && 'path' in panel ? panel.path : null
 
   return (
     <section class="notes">
@@ -226,7 +264,30 @@ export function Notes() {
           <button class="linkbtn" disabled={!!busy} onClick={() => void makeSearchable()}>Make {missing.length === 1 ? 'it' : 'them'} searchable</button>
         </p>
       )}
-      {results ? (
+      {tagged.length > 0 && !query && (
+        <div class="chips subject-chips" role="group" aria-label="Notes by subject">
+          <button class={!notesSubject ? 'chip on' : 'chip'} aria-pressed={!notesSubject} onClick={() => setNotesSubject(null)}>Folders</button>
+          {tagged.map(({ c, files: fs }) => (
+            <button key={c} class={notesSubject === c ? 'chip on' : 'chip'} aria-pressed={notesSubject === c} onClick={() => setNotesSubject(notesSubject === c ? null : c)}>{SUBJECTS[c].name} ({fs.length})</button>
+          ))}
+        </div>
+      )}
+      {subjectFiles && !query ? (
+        <section aria-label={`${SUBJECTS[notesSubject!].name} notes`}>
+          {subjectFiles.length === 0 ? <p class="muted">No notes are tagged {SUBJECTS[notesSubject!].name} yet. Open a note and tag it in Study tools.</p> : (
+            <ul class="notes-list">
+              {subjectFiles.map((f) => (
+                <li key={f.path}>
+                  <button class="nl-main" onClick={() => open(f)} aria-label={`Open ${displayName(f.path)}`}>
+                    <Icon name="file" />
+                    <span class="nl-text"><strong>{displayName(f.path)}</strong><small>{parentOf(f.path) === NOTES_ROOT ? 'Notes' : parentOf(f.path).slice(NOTES_ROOT.length + 1)} · {fileMeta(f)}</small></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : results ? (
         <section aria-label="Search results" class="notes-results">
           {busy && <p class="notice" role="status">{busy}</p>}
           <p class="muted">{results.length ? `Found in ${results.length} note${results.length === 1 ? '' : 's'}.` : 'No matches.'}{missing.length ? ` ${missing.length} note${missing.length === 1 ? ' is' : 's are'} not searchable yet.` : ''}</p>
@@ -261,6 +322,7 @@ export function Notes() {
         <button class="btn primary small" disabled={!online || !!busy} onClick={() => fileInput.current?.click()}><Icon name="upload" size={18} />Upload PDFs</button>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple hidden aria-label="Choose PDF files" onChange={(e) => void upload((e.target as HTMLInputElement).files)} />
         <button class="btn ghost small" disabled={!online || !!busy} onClick={() => startPanel({ kind: 'newfolder' })}><Icon name="folder" size={18} />New folder</button>
+        <button class="btn ghost small" disabled={!online || !!busy} onClick={() => startPanel({ kind: 'link' })}><Icon name="download" size={18} />From a link</button>
         <button class={keptOffline ? 'chip on' : 'chip'} aria-pressed={keptOffline} disabled={!!busy} onClick={() => void toggleOffline()}><Icon name="download" size={16} />Keep offline</button>
         <span class="spacer" />
         <div class="seg mini" role="group" aria-label="Sort">
@@ -285,6 +347,19 @@ export function Notes() {
         </form>
       )}
 
+      {panel?.kind === 'link' && (
+        <form class="card notes-panel" onSubmit={(e) => { e.preventDefault(); void fromLink() }}>
+          <label class="field">
+            Link to a PDF (saved into {folderLabel(folder)})
+            <input type="url" inputMode="url" placeholder="https://…" value={name} autoFocus onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+          </label>
+          <p class="muted small-note">Works when the site allows downloads by apps. Google Drive links work only for files shared with "Anyone with the link".</p>
+          <div class="row">
+            <button type="submit" class="btn primary small" disabled={!!busy}>Add</button>
+            <button type="button" class="btn ghost small" onClick={() => setPanel(null)}>Cancel</button>
+          </div>
+        </form>
+      )}
       {panel?.kind === 'move' && (
         <div class="card notes-panel">
           <p><strong>Move {displayName(panel.path)} to…</strong></p>
@@ -334,7 +409,7 @@ export function Notes() {
                 <Icon name="file" />
                 <span class="nl-text">
                   <strong>{displayName(f.path)}</strong>
-                  <small>{formatBytes(f.size)}{have.has(f.sha) ? ' · on this device' : ''}{local.lastOpened[f.sha] ? ` · ${ago(local.lastOpened[f.sha], now())}` : ''}{local.lastPage[f.sha] ? `, page ${local.lastPage[f.sha]}` : ''}</small>
+                  <small>{fileMeta(f)}</small>
                 </span>
               </button>
               <button class="iconbtn" aria-label={`More actions for ${displayName(f.path)}`} onClick={() => startPanel({ kind: 'menu', path: f.path, isFile: true })}><Icon name="more" /></button>

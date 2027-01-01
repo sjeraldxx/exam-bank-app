@@ -12,6 +12,8 @@ export interface PdfDoc {
   text(n: number): Promise<string>
   /** Boxes around each match of the terms on page n, as fractions of the page (0–1), for highlighting. */
   find(n: number, terms: string[]): Promise<{ x: number; y: number; w: number; h: number }[]>
+  /** Draws the invisible, selectable text over page n. Its size follows the --scale-factor CSS variable. */
+  textLayer(n: number, container: HTMLElement): Promise<void>
   destroy(): void
 }
 
@@ -74,6 +76,12 @@ export async function openPdf(data: ArrayBuffer): Promise<PdfDoc> {
         }
       }
       return boxes
+    },
+    async textLayer(n, container) {
+      const page = await doc.getPage(n)
+      container.replaceChildren()
+      const layer = new pdfjs.TextLayer({ textContentSource: await page.getTextContent(), container, viewport: page.getViewport({ scale: 1 }) })
+      await layer.render()
     },
     destroy() {
       void doc.destroy()

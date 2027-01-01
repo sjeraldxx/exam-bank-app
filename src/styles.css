@@ -731,3 +731,45 @@ fieldset { min-width: 0; }
 .rh-page { color: var(--scrub); font-weight: 700; white-space: nowrap; min-width: 40px; }
 .rh-text mark { background: rgba(255, 200, 0, .45); color: inherit; border-radius: 2px; padding: 0 1px; }
 .notes-search input::-webkit-search-cancel-button, .find-bar input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+/* pdf.js text layer (from pdf_viewer.css, trimmed): invisible text over the page so it can be selected */
+.textLayer { position: absolute; text-align: initial; inset: 0; overflow: clip; opacity: 1; line-height: 1; -webkit-text-size-adjust: none; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 2; }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer span.markedContent { top: 0; height: 0; }
+.textLayer ::selection { background: rgba(0, 110, 255, .28); }
+.textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }
+.textLayer.selecting .endOfContent { top: 0; }
+.mark { position: absolute; background: rgba(255, 214, 0, .42); mix-blend-mode: multiply; border-radius: 2px; pointer-events: none; z-index: 1; }
+.hl { z-index: 3; }
+.page-flag { position: absolute; top: 6px; right: 8px; color: var(--miss); z-index: 3; }
+.sel-bar, .tools-sheet { position: fixed; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0,0,0,.22); z-index: 45; }
+.sel-bar { bottom: max(14px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; }
+.sel-bar .icon { margin-right: 4px; vertical-align: -3px; }
+.sel-bar p { flex-basis: 100%; margin: 0; }
+.tools-sheet { bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; max-height: 72vh; overflow: auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); }
+.ts-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -8px; background: var(--surface); padding-top: 8px; z-index: 1; }
+.ts-head h3 { margin: 0; }
+.tools-sheet h4 { margin: 18px 0 6px; }
+.tools-sheet .btn .icon { margin-right: 4px; vertical-align: -3px; }
+.tools-sheet select { width: 100%; min-height: 44px; }
+.quiz-range { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.quiz-range input, .quiz-range select { width: 100%; }
+.marks-list { list-style: none; padding: 0; margin: 0 0 10px; }
+.marks-list li { display: flex; align-items: center; border-top: 1px solid var(--line); }
+.marks-list li:first-child { border-top: 0; }
+.mk-main { flex: 1; min-width: 0; text-align: left; align-items: flex-start !important; color: var(--ink) !important; padding: 10px 0 !important; }
+.mk-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; }
+.hl-text { background: rgba(255, 214, 0, .3); border-radius: 2px; }
+.linkbtn.inline { padding: 0; font-size: inherit; } .subject-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+
+.page-jump .muted { white-space: nowrap; }
+@media (max-width: 520px) {
+  .reader-tools { gap: 0; width: 100%; justify-content: space-between; }
+  .reader-tools .iconbtn { width: 40px; height: 40px; }
+  .page-jump { margin-right: 0; }
+  .page-jump input { width: 52px; }
+  .zoom-val { min-width: 44px; font-size: 13px; }
+}
+.tools-sheet .small-note, .sel-bar .small-note { text-align: left; }
+@media (min-width: 900px) {
+  .tools-sheet { left: auto; right: 12px; top: 72px; bottom: 12px; transform: none; width: 400px; max-height: none; border-radius: var(--radius); }
+}

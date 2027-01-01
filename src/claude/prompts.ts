@@ -52,3 +52,31 @@ export async function copyText(text: string): Promise<boolean> {
     return false
   }
 }
+
+/** Explain a passage selected in a note. */
+export function passagePrompt(noteName: string, page: number, text: string): string {
+  return [
+    "I'm a Philippine medical student reviewing for my comprehensive exams and the PLE. Explain this passage from my notes.",
+    '',
+    `From: ${noteName}, page ${page}`,
+    `"""${text.trim()}"""`,
+    '',
+    'Explain it simply first, then at board-exam depth: the mechanism, how it shows up clinically, and the look-alikes it is usually confused with. End with one memory trick and two quick self-test questions (answers after).',
+    'If anything in the passage is outdated or wrong, say so.',
+  ].join('\n')
+}
+
+/** Turn pages of a note into PLE questions the bank can import. */
+export function notesQuizPrompt(noteName: string, from: number, to: number, pages: string[], n: number, subject?: string): string {
+  const body = pages.map((t, i) => `--- Page ${from + i} ---\n${t.trim()}`).join('\n\n')
+  return [
+    `Write ${n} PLE-style multiple-choice questions from the pages of my notes below (${noteName}, page${from === to ? ` ${from}` : `s ${from}–${to}`}). Test understanding and application, not word-for-word recall: mostly clinical vignettes and "best next step" or mechanism questions, a few recall items for key facts.`,
+    'Use only facts supported by these pages. If the pages are too thin for that many good questions, write fewer and say so.',
+    'Rules: 4 options (A–D), one best answer, options of similar length and form, no "all of the above", plausible distractors, and an explanation for every item.',
+    `Give them as CSV rows for my Exam Bank with this header, leaving id empty and verified as N${subject ? `, using subject ${subject}` : ''}:`,
+    HEADER.join(','),
+    'Put why_wrong as "B: reason | C: reason | D: reason" for the wrong letters, a one-line memory hook in hook, and the note name and page in source.',
+    '',
+    body,
+  ].join('\n')
+}

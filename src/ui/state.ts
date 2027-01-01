@@ -2,7 +2,7 @@ import { createContext } from 'preact'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { localDate } from '../domain/config'
 import type { Case, Credit } from '../csv/cases'
-import type { CheckinEvent, Event, Question, Station } from '../domain/types'
+import type { CheckinEvent, Event, Question, Station, SubjectCode } from '../domain/types'
 import { verifiedOverlay } from '../events/log'
 import { currentName } from '../personal/profile'
 import type { Scope } from '../session/select'
@@ -81,6 +81,9 @@ export interface AppCtx {
   setNotesFolder: (f: string) => void
   openNote: OpenNote | null
   setOpenNote: (n: OpenNote | null) => void
+  /** Show only notes tagged with this subject (set from Progress). */
+  notesSubject: SubjectCode | null
+  setNotesSubject: (s: SubjectCode | null) => void
 }
 export interface RecallSet { title: string; qids: string[] }
 /** A note to open, optionally at a page with a search to highlight. */
@@ -145,6 +148,7 @@ export function useAppState(deps: Deps): AppCtx {
   const [recallSet, setRecallSet] = useState<RecallSet | null>(null)
   const [notesFolder, setNotesFolder] = useState('notes')
   const [openNote, setOpenNote] = useState<OpenNote | null>(null)
+  const [notesSubject, setNotesSubject] = useState<SubjectCode | null>(null)
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
@@ -234,8 +238,8 @@ export function useAppState(deps: Deps): AppCtx {
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
-      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote,
+      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote, notesSubject, setNotesSubject,
     }),
-    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote],
+    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote, notesSubject],
   )
 }
