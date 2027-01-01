@@ -976,3 +976,16 @@ fieldset { min-width: 0; }
 .grade-hard { background: var(--amber-soft); border-color: var(--amber); }
 .grade-good { background: var(--right-soft); border-color: var(--right); }
 .recall-card > .btn.primary { margin-top: 12px; }
+
+/* Today list */
+.today h2 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.today-times { display: flex; gap: .5rem; flex-wrap: wrap; }
+.today-times .btn { flex: 1; min-width: 0; white-space: nowrap; padding-left: .5rem; padding-right: .5rem; }
+.today-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.today-head h2 { margin: 0; }
+.today-lines { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.today-line { width: 100%; display: flex; align-items: center; gap: .6rem; text-align: left; padding: .7rem .8rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.today-line span { flex: 1; font-weight: 600; }
+.today-line small { color: var(--ink-2); }
+.today-lines li.done .today-line { opacity: .6; cursor: default; }
+.today-lines li.done .today-line span { text-decoration: line-through; }
