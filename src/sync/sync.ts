@@ -6,6 +6,7 @@ import { eventFilePath, fromJsonl, mergeEvents, toJsonl } from '../events/log'
 import type { Store } from '../store/db'
 import { GitHub, SyncError } from './github'
 import { NOTES_ROOT, noteFiles } from '../notes/model'
+import { parseText, shaFromTextPath, TEXT_DIR } from '../notes/text'
 
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   try {
@@ -200,6 +201,20 @@ async function pull(store: Store, gh: GitHub) {
     }
   }
   for (const sha of have.keys()) if (!live.has(sha)) await store.deleteNoteBlob(sha)
+  // Extracted text for search: small files, pulled when changed, so every device can search offline.
+  const textFiles = paths(TEXT_DIR + '/', '.json')
+  const texts = await store.getNotesText()
+  for (const path of textFiles) {
+    const sha = shaFromTextPath(path)!
+    if (unchanged(path) && texts[sha]) continue
+    const file = await gh.get(path)
+    if (!file) continue
+    const pages = parseText(file.text)
+    remember(path, file.sha, pages ? [] : [`${path}: couldn't read the saved text — search skips this note.`])
+    if (pages) await store.setNoteText(sha, pages)
+  }
+  const keepText = new Set(textFiles.map((p) => shaFromTextPath(p)!))
+  for (const sha of Object.keys(texts)) if (!keepText.has(sha)) await store.setNoteText(sha, null)
 
   await store.setShas(shas)
   await store.setSettings({ fileProblems: problems })

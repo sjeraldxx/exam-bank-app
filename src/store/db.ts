@@ -56,6 +56,9 @@ export interface Store {
   noteBlobShas(): Promise<Map<string, number>>
   deleteNoteBlob(sha: string): Promise<void>
   /** Reading state kept on this device: last page and last opened per note, and folders to keep offline. */
+  /** Extracted page text per note, by content sha. */
+  getNotesText(): Promise<Record<string, string[]>>
+  setNoteText(sha: string, pages: string[] | null): Promise<void>
   getNotesLocal(): Promise<NotesLocal>
   setNotesLocal(p: Partial<NotesLocal>): Promise<void>
 }
@@ -214,6 +217,15 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
     },
     async deleteNoteBlob(sha) {
       await db.delete('notefiles', sha)
+    },
+    async getNotesText() {
+      return (await db.get('kv', 'notesText')) ?? {}
+    },
+    async setNoteText(sha, pages) {
+      const cur: Record<string, string[]> = (await db.get('kv', 'notesText')) ?? {}
+      if (pages) cur[sha] = pages
+      else delete cur[sha]
+      await db.put('kv', cur, 'notesText')
     },
     async getNotesLocal() {
       return { ...EMPTY_NOTES_LOCAL, ...((await db.get('kv', 'notesLocal')) ?? {}) }

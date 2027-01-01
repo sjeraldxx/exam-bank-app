@@ -103,4 +103,13 @@ describe('notes sync', () => {
     const have = await store.noteBlobShas()
     expect([...have.keys()]).toEqual([fake.files.get('notes/Pharma/B.pdf')!.sha])
   })
+  it('pulls saved note text for offline search and drops text whose file is gone', async () => {
+    const fake = fakeGithub({ 'notes/A.pdf': '%PDF-a', 'notes/.text/abc.json': '{"v":1,"pages":["alpha page"]}' })
+    const store = await openStore('notes-sync-2')
+    await store.setSettings({ token: 't', device: 'ipad' })
+    await store.setNoteText('old', ['stale'])
+    await sync(store, new GitHub('t', 'o', 'r', fake.fetch), new Date())
+    expect(await store.getNotesText()).toEqual({ abc: ['alpha page'] })
+    expect((await store.getNotesIndex()).some((n) => n.path === 'notes/.text/abc.json')).toBe(true)
+  })
 })
