@@ -25,7 +25,7 @@ export interface Deps {
   initialRoute?: Route
 }
 
-export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note' | 'calendar'
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note' | 'calendar' | 'course' | 'lesson' | 'courserecall'
 
 export interface Data {
   bank: Question[]
@@ -90,7 +90,11 @@ export interface AppCtx {
   /** Show only notes tagged with this subject (set from Progress). */
   notesSubject: SubjectCode | null
   setNotesSubject: (s: SubjectCode | null) => void
+  /** The lesson open in the player, or the recall items being reviewed. */
+  courseNav: CourseNav
+  setCourseNav: (n: CourseNav) => void
 }
+export interface CourseNav { lessonId?: string; recall?: string[] }
 export interface RecallSet { title: string; qids: string[] }
 /** A note to open, optionally at a page with a search to highlight. */
 export interface OpenNote { path: string; sha: string; page?: number; query?: string }
@@ -158,6 +162,7 @@ export function useAppState(deps: Deps): AppCtx {
   const [notesFolder, setNotesFolder] = useState('notes')
   const [openNote, setOpenNote] = useState<OpenNote | null>(null)
   const [notesSubject, setNotesSubject] = useState<SubjectCode | null>(null)
+  const [courseNav, setCourseNav] = useState<CourseNav>({})
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
@@ -247,7 +252,7 @@ export function useAppState(deps: Deps): AppCtx {
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
-      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote, notesSubject, setNotesSubject,
+      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote, notesSubject, setNotesSubject, courseNav, setCourseNav,
     }),
     [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote, notesSubject],
   )

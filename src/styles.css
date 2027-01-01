@@ -907,3 +907,72 @@ fieldset { min-width: 0; }
 .reminder-settings { margin-top: 20px; }
 .reminder-settings summary { font-weight: 600; cursor: pointer; min-height: 32px; }
 .reminder-settings .small-note { text-align: left; }
+
+/* ---------- Anatomy course ---------- */
+.course .pagehead h2, .lesson .pagehead h2 { font-size: 22px; }
+.course-next { display: grid; gap: 10px; margin: 12px 0 18px; }
+.course-unit h3 { margin: 0 0 8px; font-size: 17px; }
+.lesson-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lesson-list button { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; background: none; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; min-height: 52px; }
+.lstate { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
+.lstate.started { border-color: var(--amber); }
+.lstate.done { background: var(--right); border-color: var(--right); color: #fff; }
+.ltext { display: flex; flex-direction: column; min-width: 0; }
+.ltext small { color: var(--ink-2); font-size: 13px; }
+.lesson { max-width: 760px; }
+.lesson-dots { display: flex; gap: 6px; margin: 0 0 14px; }
+.lesson-dots span { flex: 1; height: 5px; border-radius: 99px; background: var(--surface-2); }
+.lesson-dots span.past { background: var(--scrub-soft); }
+.lesson-dots span.on { background: var(--scrub); }
+.lesson-intro { background: var(--scrub-soft); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px; }
+.lesson-intro p { margin: 4px 0; font-size: 15px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px 16px; }
+.step .seg { margin-bottom: 10px; }
+.seg-btn { padding: 8px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); min-height: 40px; font-size: 15px; }
+.seg-btn.on { border-color: var(--scrub); background: var(--scrub-soft); font-weight: 600; }
+.caption { color: var(--ink-2); font-size: 15px; margin: 10px 0 0; }
+.step .small-note { text-align: left; margin: 10px 0 6px; }
+.part-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.part-buttons .chip { min-height: 40px; }
+.chip.slip { border-color: var(--miss); background: var(--miss-soft); }
+.lesson-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.lesson-nav .btn { min-width: 120px; }
+.sources { text-align: left; margin-top: 14px; }
+/* Diagrams: drawn with currentColor and the app's variables, so they follow light and dark mode. */
+.diagram { color: var(--ink); width: 100%; overflow: auto; touch-action: pinch-zoom; }
+.diagram svg { display: block; width: 100%; height: auto; max-height: 60vh; }
+.diagram svg text { fill: var(--ink); font-family: var(--sans); font-size: 13px; }
+.diagram [data-label], .diagram [data-group] { transition: opacity .25s; }
+.diagram .dl-hidden { opacity: 0; }
+.diagram .dg-hidden { display: none; }
+.diagram .dg-new { animation: dg-in .4s ease-out; }
+@keyframes dg-in { from { opacity: 0; } to { opacity: 1; } }
+.diagram .dp-on { stroke: var(--scrub) !important; stroke-width: 4 !important; }
+.diagram.mode-highlight [data-part]:not(.dp-on) { opacity: .45; }
+.diagram.mode-hide [data-part] { cursor: pointer; }
+.build-notes { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; color: var(--ink-2); }
+.build-notes li.on { color: var(--ink); font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+.course-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.course-table th, .course-table td { border-bottom: 1px solid var(--line); padding: 8px 8px; text-align: left; vertical-align: top; }
+.course-table th { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.reveal-cell { border: 1px dashed var(--scrub); background: var(--scrub-soft); color: var(--scrub); border-radius: 8px; padding: 6px 10px; min-height: 40px; font-size: 14px; }
+.blank-cell { background: var(--amber-soft); font-weight: 600; }
+.mnemonic-main { font-size: 24px; font-weight: 700; color: var(--scrub); margin: 0 0 8px; }
+.mnemonic ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.surgeon { border-left: 5px solid var(--amber); }
+.surgeon-h { display: flex; align-items: center; gap: 6px; font-weight: 700; margin: 0 0 6px; color: var(--amber); }
+.recall-card h3 { margin: 4px 0 10px; }
+.recall-card .small-note { text-align: left; margin: 0; }
+.recall-type { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
+.recall-type .field { flex: 1; min-width: 200px; margin: 0; font-size: 14px; }
+.recall-type input { min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); font-weight: 400; }
+.recall-answer { font-size: 17px; margin: 10px 0; }
+.blank-text { font-size: 19px; line-height: 1.5; }
+.order-picked { padding-left: 22px; margin: 6px 0 10px; display: grid; gap: 4px; }
+.order-picked.answer { color: var(--ink-2); }
+.grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.grade-again { background: var(--miss-soft); border-color: var(--miss); }
+.grade-hard { background: var(--amber-soft); border-color: var(--amber); }
+.grade-good { background: var(--right-soft); border-color: var(--right); }
+.recall-card > .btn.primary { margin-top: 12px; }

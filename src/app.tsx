@@ -18,6 +18,7 @@ import { Listen } from './ui/Listen'
 import { Notes } from './ui/Notes'
 import { NoteReader } from './ui/NoteReader'
 import { Calendar } from './ui/Calendar'
+import { Course, CourseRecall, LessonPlayer } from './ui/Course'
 import { Reminders } from './ui/Reminders'
 import { RAIL_QUERY, useMedia } from './ui/useMedia'
 import { useEffect, useState } from 'preact/hooks'
@@ -35,7 +36,7 @@ function Shell({ deps }: { deps: Deps }) {
   const app = useAppState(deps)
   const { route, data, go, session } = app
   const rail = useMedia(RAIL_QUERY)
-  const inSession = route === 'quiz' || route === 'note' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
+  const inSession = route === 'quiz' || route === 'note' || route === 'lesson' || route === 'courserecall' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
   const navShown = !inSession && !(data && !data.settings.welcomed && !data.name)
   const pills = (
     <>
@@ -50,7 +51,7 @@ function Shell({ deps }: { deps: Deps }) {
       )}
     </>
   )
-  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station', 'mock', 'plan', 'recall', 'listen'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
+  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station', 'mock', 'plan', 'recall', 'listen', 'course', 'lesson', 'courserecall'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
   return (
     <Ctx.Provider value={app}>
       <div class={rail && navShown ? 'app has-rail' : 'app'}>
@@ -78,6 +79,9 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'notes' && <Notes />}
               {route === 'note' && <NoteReader />}
               {route === 'calendar' && <Calendar />}
+              {route === 'course' && <Course />}
+              {route === 'lesson' && <LessonPlayer />}
+              {route === 'courserecall' && <CourseRecall />}
             </>
           )}
         </main>
