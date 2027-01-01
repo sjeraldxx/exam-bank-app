@@ -5,6 +5,8 @@ import {
   allFolders, applyChanges, baseName, deletePlan, displayName, formatBytes, freePath, isPdf, listFolder, movePlan,
   newFolderPlan, noteFiles, NOTES_ROOT, parentOf, renamePlan, REPO_HIGH, REPO_WARN, type NoteFile,
 } from '../notes/model'
+import { extractPages, indexNotes, textChange, unindexed } from '../notes/indexer'
+import { gitBlobSha, searchNotes, textPath } from '../notes/text'
 import { Icon } from './Icon'
 import { useApp } from './state'
 
@@ -33,12 +35,14 @@ export function Notes() {
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
   const [sort, setSort] = useState<'name' | 'recent'>('name')
+  const [texts, setTexts] = useState<Record<string, string[]>>({})
+  const [query, setQuery] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
   const online = !!github()
 
   const load = async () => {
-    const [i, l, h] = await Promise.all([store.getNotesIndex(), store.getNotesLocal(), store.noteBlobShas()])
-    setIndex(i); setLocal(l); setHave(h)
+    const [i, l, h, t] = await Promise.all([store.getNotesIndex(), store.getNotesLocal(), store.noteBlobShas(), store.getNotesText()])
+    setIndex(i); setLocal(l); setHave(h); setTexts(t)
   }
   // Reload after a sync brings a new file list.
   useEffect(() => { void load() }, [data?.settings.lastFullSync])
@@ -93,16 +97,31 @@ export function Notes() {
     ]
     let work = entries
     const changes: Change[] = []
-    const blobs = new Map<string, File>()
-    for (const f of ok) {
+    const blobs = new Map<string, Uint8Array>()
+    const found = new Map<string, string[]>()
+    let scanned = 0
+    for (const [i, f] of ok.entries()) {
+      setBusy(`Reading ${i + 1} of ${ok.length} for search…`)
       const path = freePath(work, folder, f.name.toLowerCase().endsWith('.pdf') ? f.name : `${f.name}.pdf`)
-      changes.push({ path, content: new Uint8Array(await f.arrayBuffer()) })
-      blobs.set(path, f)
+      const bytes = new Uint8Array(await f.arrayBuffer())
+      changes.push({ path, content: bytes })
+      blobs.set(path, bytes)
       work = [...work, { path, sha: `pending-${path}`, size: f.size }]
+      // Save the page text next to the PDF in the same commit, named by the PDF's git sha.
+      const pages = await extractPages(bytes.slice().buffer)
+      if (pages) {
+        const sha = await gitBlobSha(bytes)
+        if (!texts[sha]) changes.push(textChange(sha, pages))
+        found.set(sha, pages)
+        if (pages.join('').trim().length < 20) scanned++
+      }
     }
+    setBusy(null)
     const done = await commit(`Uploading ${ok.length} file${ok.length === 1 ? '' : 's'}…`, `notes: upload ${ok.length} file(s) to ${folderLabel(folder)}`, changes, async (shas) => {
-      for (const [path, f] of blobs) { const sha = shas.get(path); if (sha) await store.putNoteBlob(sha, f) }
+      for (const [path, b] of blobs) { const sha = shas.get(path); if (sha) await store.putNoteBlob(sha, await new Response(b as BodyInit).blob()) }
+      for (const [sha, pages] of found) await store.setNoteText(sha, pages)
     })
+    if (scanned) skipped.push(`${scanned} file${scanned === 1 ? ' looks' : 's look'} scanned (no text), so search can't find words in ${scanned === 1 ? 'it' : 'them'}`)
     if (fileInput.current) fileInput.current.value = ''
     if (done && ok.length) setMsg({ text: `Uploaded ${ok.length} file${ok.length === 1 ? '' : 's'}.${skipped.length ? ` Skipped: ${skipped.join('; ')}.` : ''}`, bad: skipped.length > 0 })
     else if (!ok.length && skipped.length) setMsg({ text: `Skipped: ${skipped.join('; ')}.`, bad: true })
@@ -130,7 +149,12 @@ export function Notes() {
 
   const remove = async () => {
     if (panel?.kind !== 'delete') return
-    await commit('Deleting…', `notes: delete ${baseName(panel.path)}`, deletePlan(entries, panel.path))
+    const changes = deletePlan(entries, panel.path)
+    const removed = new Set(changes.filter((c) => 'sha' in c && c.sha === null).map((c) => c.path))
+    const goneShas = new Set(entries.filter((e) => removed.has(e.path) && isPdf(e.path)).map((e) => e.sha))
+    for (const e of entries) if (!removed.has(e.path) && isPdf(e.path)) goneShas.delete(e.sha) // another copy still uses it
+    for (const sha of goneShas) if (entries.some((e) => e.path === textPath(sha))) changes.push({ path: textPath(sha), sha: null })
+    await commit('Deleting…', `notes: delete ${baseName(panel.path)}`, changes, async () => { for (const sha of goneShas) await store.setNoteText(sha, null) })
   }
 
   const toggleOffline = async () => {
@@ -157,7 +181,23 @@ export function Notes() {
     await load()
   }
 
-  const open = (f: NoteFile) => { setOpenNote({ path: f.path, sha: f.sha }); go('note') }
+  const open = (f: NoteFile, page?: number) => { setOpenNote({ path: f.path, sha: f.sha, page, query: page ? query : undefined }); go('note') }
+  const missing = useMemo(() => unindexed(entries, texts), [entries, texts])
+  const results = useMemo(() => (query.trim() ? searchNotes(pdfs, texts, query) : null), [query, entries, texts])
+  const makeSearchable = async () => {
+    const gh = github()
+    if (!gh) return
+    setMsg(null)
+    try {
+      const n = await indexNotes(store, gh, missing, (d, t) => setBusy(`Making notes searchable: ${Math.min(d + 1, t)} of ${t}…`))
+      setMsg({ text: `${n} note${n === 1 ? '' : 's'} can now be searched.` })
+    } catch (e) {
+      setMsg({ text: e instanceof SyncError && e.kind === 'network' ? "You're offline. Try again when connected." : (e as Error).message, bad: true })
+    } finally {
+      setBusy(null)
+      await load()
+    }
+  }
   const startPanel = (p: Panel, initial = '') => { setPanel(p); setName(initial); setMsg(null) }
 
   const sheetTarget = panel && panel.kind !== 'newfolder' ? panel.path : null
@@ -173,6 +213,41 @@ export function Notes() {
         </p>
       )}
 
+      {pdfs.length > 0 && (
+        <div class="search notes-search">
+          <Icon name="search" size={18} />
+          <input type="search" placeholder="Search all notes" aria-label="Search all notes" value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
+          {query && <button class="iconbtn" aria-label="Clear search" onClick={() => setQuery('')}><Icon name="close" size={18} /></button>}
+        </div>
+      )}
+      {missing.length > 0 && online && !query && (
+        <p class="notes-index">
+          {missing.length} note{missing.length === 1 ? " isn't" : "s aren't"} searchable yet.{' '}
+          <button class="linkbtn" disabled={!!busy} onClick={() => void makeSearchable()}>Make {missing.length === 1 ? 'it' : 'them'} searchable</button>
+        </p>
+      )}
+      {results ? (
+        <section aria-label="Search results" class="notes-results">
+          {busy && <p class="notice" role="status">{busy}</p>}
+          <p class="muted">{results.length ? `Found in ${results.length} note${results.length === 1 ? '' : 's'}` : 'No matches.'}{missing.length ? ` ${missing.length} note${missing.length === 1 ? ' is' : 's are'} not searchable yet.` : ''}</p>
+          <ul class="result-list">
+            {results.map((r) => (
+              <li key={r.file.path}>
+                <button class="result-title" onClick={() => open(r.file, r.pages[0]?.page)}>
+                  <Icon name="file" size={18} /><strong>{displayName(r.file.path)}</strong>
+                  <small>{parentOf(r.file.path) === NOTES_ROOT ? 'Notes' : parentOf(r.file.path).slice(NOTES_ROOT.length + 1)}</small>
+                </button>
+                {r.pages.map((h) => (
+                  <button key={h.page} class="result-hit" onClick={() => open(r.file, h.page)} aria-label={`${displayName(r.file.path)}, page ${h.page}`}>
+                    <span class="rh-page">p. {h.page}</span>
+                    <span class="rh-text">{h.snippet.before}<mark>{h.snippet.match}</mark>{h.snippet.after}</span>
+                  </button>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : <>
       {folder !== NOTES_ROOT && <nav class="crumbs" aria-label="Folder path">
         {crumbs.map((c, i) => (
           <span key={c}>
@@ -271,6 +346,7 @@ export function Notes() {
           ))}
         </ul>
       )}
+      </>}
     </section>
   )
 }

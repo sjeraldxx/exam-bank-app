@@ -713,3 +713,20 @@ fieldset { min-width: 0; }
 .pdf-page canvas { display: block; }
 .reader-status { margin-top: 30vh; }
 .reader-page { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); margin: 0; background: rgba(20, 30, 28, .78); color: #fff; font-size: 13px; padding: 4px 12px; border-radius: 99px; pointer-events: none; }
+.pdf-page { position: relative; }
+.hl { position: absolute; background: rgba(255, 200, 0, .38); border-radius: 2px; pointer-events: none; mix-blend-mode: multiply; }
+.hl.cur { background: rgba(255, 140, 0, .5); outline: 2px solid rgba(230, 110, 0, .8); }
+.find-bar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.find-bar input { flex: 1; min-width: 0; min-height: 40px; }
+.find-count { font-size: 13px; white-space: nowrap; }
+.iconbtn.on { background: var(--scrub-soft); color: var(--scrub); }
+.notes-search { margin: 8px 0; }
+.notes-index { font-size: 14px; color: var(--ink-2); margin: 4px 0 10px; }
+.result-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+.result-list > li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.result-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding: 12px 14px 6px; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.result-title .icon { color: var(--scrub); }
+.result-title small { color: var(--ink-2); font-size: 12.5px; flex-basis: 100%; padding-left: 26px; }
+.result-hit { display: flex; gap: 10px; width: 100%; padding: 8px 14px; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.rh-page { color: var(--scrub); font-weight: 700; white-space: nowrap; min-width: 40px; }
+.rh-text mark { background: rgba(255, 200, 0, .45); color: inherit; border-radius: 2px; padding: 0 1px; }

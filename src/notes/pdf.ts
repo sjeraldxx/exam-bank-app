@@ -10,6 +10,8 @@ export interface PdfDoc {
   render(n: number, canvas: HTMLCanvasElement, cssWidth: number): Promise<void>
   /** Plain text of page n. */
   text(n: number): Promise<string>
+  /** Boxes around each match of the terms on page n, as fractions of the page (0–1), for highlighting. */
+  find(n: number, terms: string[]): Promise<{ x: number; y: number; w: number; h: number }[]>
   destroy(): void
 }
 
@@ -48,6 +50,30 @@ export async function openPdf(data: ArrayBuffer): Promise<PdfDoc> {
     async text(n) {
       const c = await (await doc.getPage(n)).getTextContent()
       return c.items.map((i: any) => ('str' in i ? i.str + (i.hasEOL ? '\n' : ' ') : '')).join('').replace(/[ \t]+/g, ' ').trim()
+    },
+    async find(n, terms) {
+      if (!terms.length) return []
+      const page = await doc.getPage(n)
+      const vp = page.getViewport({ scale: 1 })
+      const content = await page.getTextContent()
+      const fold = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      const boxes: { x: number; y: number; w: number; h: number }[] = []
+      for (const it of content.items as any[]) {
+        if (!('str' in it) || !it.str) continue
+        const f = fold(it.str)
+        const [a, b, , , e, fy] = it.transform as number[]
+        const fontH = Math.hypot(a, b) || it.height || 10
+        const charW = (it.width || 0) / Math.max(1, it.str.length)
+        for (const t of terms) {
+          for (let i = f.indexOf(t); i >= 0; i = f.indexOf(t, i + t.length)) {
+            // Item origin is its baseline in PDF space; convert both corners to the page viewport.
+            const [x1, y1] = vp.convertToViewportPoint(e + i * charW, fy + fontH * 0.85)
+            const [x2, y2] = vp.convertToViewportPoint(e + (i + t.length) * charW, fy - fontH * 0.25)
+            boxes.push({ x: Math.min(x1, x2) / vp.width, y: Math.min(y1, y2) / vp.height, w: Math.abs(x2 - x1) / vp.width, h: Math.abs(y2 - y1) / vp.height })
+          }
+        }
+      }
+      return boxes
     },
     destroy() {
       void doc.destroy()

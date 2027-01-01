@@ -1,6 +1,8 @@
 // In-memory stand-in for the GitHub contents API (only what the app uses).
+import { createHash } from 'node:crypto'
+const gitSha = (b: Buffer) => createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${b.length}\0`), b])).digest('hex')
 export function fakeGithub(initial: Record<string, string> = {}) {
-  const files = new Map<string, { text: string; sha: string; bytes?: Buffer }>(Object.entries(initial).map(([p, t]) => [p, { text: t, sha: 'sha0-' + p }]))
+  const files = new Map<string, { text: string; sha: string; bytes?: Buffer }>(Object.entries(initial).map(([p, t]) => [p, { text: t, sha: gitSha(Buffer.from(t, 'utf-8')) }]))
   let shaN = 1
   const calls: { method: string; path: string }[] = []
   const failures: { method?: string; path?: string; status?: number; network?: boolean; times: number; before?: () => void; headers?: Record<string, string> }[] = []
@@ -36,8 +38,9 @@ export function fakeGithub(initial: Record<string, string> = {}) {
         return hit ? new Response(new Uint8Array(hit), { status: 200 }) : json(404, {})
       }
       if (method === 'POST' && rest === 'blobs') {
-        const sha = `blob${shaN++}`
-        blobs.set(sha, Buffer.from(body.content, 'base64'))
+        const bytes = Buffer.from(body.content, 'base64')
+        const sha = gitSha(bytes)
+        blobs.set(sha, bytes)
         return json(201, { sha })
       }
       if (method === 'GET' && rest.startsWith('ref/heads/')) return json(200, { object: { sha: state.head } })

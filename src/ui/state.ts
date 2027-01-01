@@ -79,10 +79,12 @@ export interface AppCtx {
   /** Folder shown in Notes, and the note open in the reader. */
   notesFolder: string
   setNotesFolder: (f: string) => void
-  openNote: { path: string; sha: string } | null
-  setOpenNote: (n: { path: string; sha: string } | null) => void
+  openNote: OpenNote | null
+  setOpenNote: (n: OpenNote | null) => void
 }
 export interface RecallSet { title: string; qids: string[] }
+/** A note to open, optionally at a page with a search to highlight. */
+export interface OpenNote { path: string; sha: string; page?: number; query?: string }
 
 export const Ctx = createContext<AppCtx>(null as unknown as AppCtx)
 export const useApp = () => useContext(Ctx)
@@ -142,7 +144,7 @@ export function useAppState(deps: Deps): AppCtx {
   const [openStation, setOpenStation] = useState<string | null>(null)
   const [recallSet, setRecallSet] = useState<RecallSet | null>(null)
   const [notesFolder, setNotesFolder] = useState('notes')
-  const [openNote, setOpenNote] = useState<{ path: string; sha: string } | null>(null)
+  const [openNote, setOpenNote] = useState<OpenNote | null>(null)
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
