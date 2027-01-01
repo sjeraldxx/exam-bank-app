@@ -80,9 +80,25 @@ export type NoteTagEvent = { kind: 'notetag'; id: string; at: string; device: st
 /** Where reading stopped, recorded when a note is closed, so other devices open at the same page. */
 export type NoteReadEvent = { kind: 'noteread'; id: string; at: string; device: string; sha: string; page: number }
 
+/** The weekly schedule template; the latest one wins. */
+export type TemplateEvent = { kind: 'template'; id: string; at: string; device: string; template: import('../planner/types').Template }
+/** How a date is run (class week, normal day, exam, rest); the latest per date wins. */
+export type DayTypeEvent = { kind: 'daytype'; id: string; at: string; device: string; date: string; dayType: import('../planner/types').DayType }
+/** A one-day change to a template block: skip it, change its time, or undo changes. Latest per date and block wins. */
+export type BlockEditEvent = { kind: 'blockedit'; id: string; at: string; device: string; date: string; ref: string; action: 'skip' | 'time' | 'restore'; start?: string; end?: string }
+/** Something added to the calendar: a timed event, or a task for a day or a week. Latest per itemId wins. */
+export type CalItemEvent = {
+  kind: 'calitem'; id: string; at: string; device: string; itemId: string; itemKind: 'event' | 'task'
+  date: string; title: string; start?: string; end?: string; scope?: 'day' | 'week'; category?: import('../planner/types').Category
+  subject?: SubjectCode; alert?: number; deleted?: boolean
+}
+/** Done, partly done or skipped, for a block or item on a date; status null clears it. */
+export type BlockStatusEvent = { kind: 'blockstatus'; id: string; at: string; device: string; date: string; ref: string; status: 'done' | 'partial' | 'skipped' | null; reason?: string }
+
 export type Event =
   | AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent | ProfileEvent
   | PlanEvent | MissTagEvent | MockStartEvent | MockBlockEvent | NoteMarkEvent | NoteTagEvent | NoteReadEvent
+  | TemplateEvent | DayTypeEvent | BlockEditEvent | CalItemEvent | BlockStatusEvent
 
 // ── OSCE (phase 3) ──────────────────────────────────────────────
 export type Ward = 'IM' | 'PEDIA' | 'OB' | 'SURG' | 'FCM' | 'PSYCH'
