@@ -15,13 +15,13 @@ describe('parseLesson', () => {
   })
 
   it('keeps a blank corner header in a table', () => {
-    const { lesson, errors } = parse({ steps: [{ type: 'table', columns: ['', 'A', 'B'], rows: [{ cells: ['Row', '1', '2'] }] }], items: [{ id: 'c', type: 'cell', step: 0, row: 0, col: 2 }] })
+    const { lesson, errors } = parse({ steps: [{ type: 'table', columns: ['', 'A', 'B'], rows: [{ cells: ['Row', '1', '2'], test: [2] }] }], items: [{ id: 'c', type: 'cell', step: 0, row: 0, col: 2 }] })
     expect(errors).toEqual([])
     expect((lesson!.steps[0] as any).columns).toEqual(['', 'A', 'B'])
   })
 
   it('keeps short answers a cell item accepts', () => {
-    const { lesson, errors } = parse({ steps: [{ type: 'table', columns: ['A', 'B'], rows: [{ cells: ['Roots', 'S2, S3, S4'] }] }], items: [{ id: 'c', type: 'cell', step: 0, row: 0, col: 1, aliases: ['S2-S4', ' S2 to S4 '] }] })
+    const { lesson, errors } = parse({ steps: [{ type: 'table', columns: ['A', 'B'], rows: [{ cells: ['Roots', 'S2, S3, S4'], test: [1] }] }], items: [{ id: 'c', type: 'cell', step: 0, row: 0, col: 1, aliases: ['S2-S4', ' S2 to S4 '] }] })
     expect(errors).toEqual([])
     expect(lesson!.items[0]).toMatchObject({ type: 'cell', aliases: ['S2-S4', 'S2 to S4'] })
   })
@@ -38,6 +38,7 @@ describe('parseLesson', () => {
     ['a label item with an unknown part', { items: [{ id: 'x', type: 'label', diagram: 'wall', part: 'nope' }] }, /item x.*part/i],
     ['an item with an unknown diagram', { items: [{ id: 'x', type: 'label', diagram: 'other', part: 'eo' }] }, /item x.*diagram/i],
     ['a cell item pointing at a missing cell', { items: [{ id: 'x', type: 'cell', step: 2, row: 5, col: 0 }] }, /item x.*cell/i],
+    ['a cell item pointing at a cell the lesson does not hide', { items: [{ id: 'x', type: 'cell', step: 2, row: 0, col: 0 }] }, /item x.*not.*tested|item x.*test/i],
     ['a build group with an unknown part', { steps: [{ type: 'build', diagram: 'wall', groups: [{ parts: ['zz'], note: '' }] }] }, /step 1.*zz/i],
     ['duplicate item ids', { items: [{ id: 'a', type: 'blank', text: 'x ___', answer: 'y', aliases: [] }, { id: 'a', type: 'blank', text: 'x ___', answer: 'y', aliases: [] }] }, /duplicate item/i],
     ['a blank without ___', { items: [{ id: 'b', type: 'blank', text: 'no gap', answer: 'y', aliases: [] }] }, /item b.*___/],
