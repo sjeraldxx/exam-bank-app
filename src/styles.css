@@ -992,11 +992,11 @@ fieldset { min-width: 0; }
 
 /* Exam coverage */
 .cov-toggle { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: .25rem; }
-.coverage { grid-column: 1 / -1; min-width: 0; box-sizing: border-box; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: .8rem; margin: .2rem 0 .6rem; display: grid; gap: .5rem; }
-.coverage .cov-h { margin: .3rem 0 0; font-weight: 700; }
-.coverage .chips { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: 0; padding: 0; }
-.coverage textarea, .coverage input[type=search] { width: 100%; box-sizing: border-box; }
-.coverage .chips li { display: contents; }
+.cov-editor { grid-column: 1 / -1; min-width: 0; box-sizing: border-box; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: .8rem; margin: .2rem 0 .6rem; display: grid; gap: .5rem; }
+.cov-editor .cov-h { margin: .3rem 0 0; font-weight: 700; }
+.cov-editor .chips { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: 0; padding: 0; }
+.cov-editor textarea, .cov-editor input[type=search] { width: 100%; box-sizing: border-box; }
+.cov-editor .chips li { list-style: none; }
 .exam-cov .rr-bar { display: block; margin: .3rem 0 .7rem; }
 
 /* My reports */

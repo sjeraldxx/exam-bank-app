@@ -18,6 +18,8 @@ test('a question finds the pages in your notes that cover it, and opens one', as
   const hit = within(hits).getByRole('button', { name: /^upper limb, page 2$/i })
   fireEvent.click(hit)
   expect(await screen.findByRole('heading', { name: /upper limb/i })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /back to the bank/i }))
+  expect(await screen.findByRole('heading', { name: /your bank/i })).toBeTruthy()
 })
 
 test('checking a question against a notes page records that page', async () => {

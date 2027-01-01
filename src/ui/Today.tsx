@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'preact/hooks'
-import type { Question } from '../domain/types'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import { courseOrder, lessonProgress, nextLesson } from '../course/progress'
 import { startSession } from '../session/engine'
 import { selectQuestions } from '../session/select'
 import { dayPlan, pickNew } from '../stats/plan'
 import { readiness } from '../stats/readiness'
-import { coverageBank, nextCoverage } from '../stats/examCoverage'
+import { newPool } from '../today/pool'
 import { buildToday, lineDone, todayCounts, TODAY_MINUTES, type TodayCounts, type TodayLine, type TodayMinutes } from '../today/build'
 import { Icon } from './Icon'
 import { useApp, type AppCtx } from './state'
@@ -26,32 +25,30 @@ function save(s: Stored | null) {
   try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY) } catch { /* storage unavailable: the list lasts this visit */ }
 }
 
-/** The questions new questions are drawn from: the next exam's coverage, or the whole bank. */
-export function newPool(app: AppCtx): Question[] {
-  const d = app.data!
-  return coverageBank(d.bank, nextCoverage(d.events, d.today)?.coverage).filter((q) => !q.case && q.media.every((m) => d.media.has(m)))
-}
 
 function newLeft(app: AppCtx, counts: TodayCounts): number {
   const d = app.data!
   const plan = dayPlan(d.bank, d.events, d.due, d.today)
   const seen = new Set<string>()
   for (const e of d.events) if (e.kind === 'attempt') seen.add(e.qid)
-  const unseen = newPool(app).filter((q) => !seen.has(q.id)).length
+  const unseen = newPool(app.data!).filter((q) => !seen.has(q.id)).length
   const want = plan ? (plan.phase === 'learn' ? plan.newTarget - plan.newDone : 0) : NEW_WITHOUT_EXAM - counts.new
   return Math.max(0, Math.min(want, unseen))
 }
 
 const label = (l: TodayLine) =>
   l.kind === 'reviews' ? `${l.target} due review${l.target === 1 ? '' : 's'}`
-    : l.kind === 'recall' ? `${l.target} anatomy recall card${l.target === 1 ? '' : 's'}`
+    : l.kind === 'recall' ? `${l.target} course recall card${l.target === 1 ? '' : 's'}`
       : l.kind === 'new' ? `${l.target} new question${l.target === 1 ? '' : 's'}`
         : `Lesson: ${l.title}`
 
 export function TodayCard() {
   const app = useApp()
   const d = app.data!
-  const [stored, setStored] = useState<Stored | null>(() => load(d.today))
+  const [kept, setStored] = useState<Stored | null>(() => load(d.today))
+  // A new day (the app left open past midnight) starts with the minute chooser again.
+  useEffect(() => setStored(load(d.today)), [d.today])
+  const stored = kept?.date === d.today ? kept : null
   const counts = useMemo(() => todayCounts(d.events, d.today), [d.events, d.today])
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -70,7 +67,7 @@ export function TodayCard() {
     const t = app.now()
     const left = Math.max(1, l.target - (counts[l.kind] - stored!.base[l.kind]))
     const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, now: t, rand: app.rand, hasMedia: (p: string) => d.media.has(p), caseMedia: (id: string) => d.cases.get(id)?.media ?? [] }
-    const questions = l.kind === 'reviews' ? selectQuestions(d.bank, { kind: 'due' }, left, ctx) : pickNew(newPool(app), d.events, readiness(d.bank, d.events, t), left, app.rand)
+    const questions = l.kind === 'reviews' ? selectQuestions(d.bank, { kind: 'due' }, left, ctx) : pickNew(newPool(app.data!), d.events, readiness(d.bank, d.events, t), left, app.rand)
     if (!questions.length) { setMsg('Nothing ready for that on this device right now.'); return }
     const cfg = { questions, mode: 'tutor' as const, fixed: false, secondsPerItem: d.settings.examSeconds, device: d.settings.device, dueIds: new Set(d.due), label: 'Today' }
     app.setSession({ cfg, state: startSession(cfg, app.rand, Date.now()), practice: false })

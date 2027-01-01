@@ -250,7 +250,7 @@ export function NoteReader() {
   return (
     <section class="reader">
       <header class="reader-bar">
-        <button class="iconbtn" aria-label="Back to notes" onClick={() => go('notes')}><Icon name="back" /></button>
+        <button class="iconbtn" aria-label={openNote?.back === 'quiz' ? 'Back to the question' : openNote?.back === 'bank' ? 'Back to the bank' : 'Back to notes'} onClick={() => go(openNote?.back ?? 'notes')}><Icon name="back" /></button>
         <h2 class="reader-title" title={title}>{title}</h2>
         {doc && (
           <div class="reader-tools">

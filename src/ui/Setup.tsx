@@ -21,6 +21,7 @@ const EMPTY: Partial<Record<ScopeKind, string>> = {
   due: 'Nothing due right now. Try Random or Weak.',
   weak: 'No weak topics yet. Keep answering and they show up here.',
   unverified: 'Every question is checked.',
+  coverage: "None of this exam's topics are in the bank now. Edit what it covers on the exam dates page.",
   overconfident: 'No sure-but-wrong answers right now. Nice calibration.',
 }
 

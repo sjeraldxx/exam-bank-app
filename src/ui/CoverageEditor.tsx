@@ -17,6 +17,7 @@ export function CoverageEditor({ label, value, topics, subjects, onChange }: { l
   const [found, setFound] = useState<{ line: string; matches: string[] }[] | null>(null)
   const [ticked, setTicked] = useState<string[]>([])
   const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x])
+  const stale = c.topics.filter((t) => !topics.includes(t))
   const shown = topics.filter((t) => c.topics.includes(t) || (q.trim() && t.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 60)
   const match = () => {
     const r = matchSyllabus(paste, topics)
@@ -24,7 +25,7 @@ export function CoverageEditor({ label, value, topics, subjects, onChange }: { l
     setTicked([...new Set(r.flatMap((x) => x.matches))])
   }
   return (
-    <fieldset class="coverage" aria-label={`Coverage for ${label}`}>
+    <fieldset class="cov-editor" aria-label={`Coverage for ${label}`}>
       <p class="muted small-note">Leave everything empty to use the whole bank.</p>
       <p class="cov-h">Whole subjects</p>
       <div class="chips">
@@ -45,6 +46,11 @@ export function CoverageEditor({ label, value, topics, subjects, onChange }: { l
           </label>
         ))}
       </div>
+      {stale.length > 0 && (
+        <div class="chips">
+          {stale.map((t) => <label key={t} class="chip on"><input type="checkbox" checked onChange={() => onChange({ ...c, topics: c.topics.filter((x) => x !== t) })} />{t} (not in the bank now)</label>)}
+        </div>
+      )}
       <label class="field">Paste your syllabus or coverage list (one topic per line)
         <textarea rows={4} value={paste} onInput={(e) => setPaste((e.target as HTMLTextAreaElement).value)} />
       </label>
@@ -56,7 +62,7 @@ export function CoverageEditor({ label, value, topics, subjects, onChange }: { l
               <li key={t}><label class={ticked.includes(t) ? 'chip on' : 'chip'}><input type="checkbox" checked={ticked.includes(t)} onChange={() => setTicked(toggle(ticked, t))} />{t}</label></li>
             ))}
           </ul>
-          {found.filter((x) => !x.matches.length).map((x) => <p key={x.line} class="muted small-note">No match: {x.line}</p>)}
+          {found.filter((x) => !x.matches.length).map((x, i) => <p key={i} class="muted small-note">No match: {x.line}</p>)}
           <button class="btn primary small" disabled={!ticked.length} onClick={() => { onChange({ ...c, topics: [...new Set([...c.topics, ...ticked])] }); setFound(null); setPaste('') }}>Add ticked topics</button>
         </div>
       )}

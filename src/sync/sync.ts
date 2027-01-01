@@ -139,10 +139,14 @@ async function pull(store: Store, gh: GitHub) {
   if (tree.has(FIXES_PATH) && !unchanged(FIXES_PATH)) {
     const file = await gh.get(FIXES_PATH)
     if (file) {
-      remember(FIXES_PATH, file.sha, [])
-      await store.setFixes(parseFixes(file.text))
+      const fixes = parseFixes(file.text)
+      const broken = file.text.trim() !== '{}' && !Object.keys(fixes).length
+      remember(FIXES_PATH, file.sha, broken ? [`${FIXES_PATH}: no readable fix notes in it — reports show as open.`] : [])
+      await store.setFixes(fixes)
     }
   }
+
+  else if (!tree.has(FIXES_PATH)) await store.setFixes({})
 
   // OSCE stations
   const stationFiles = paths('osce/', '.json')

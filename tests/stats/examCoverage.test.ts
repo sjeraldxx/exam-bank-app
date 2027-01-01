@@ -17,6 +17,13 @@ describe('inCoverage', () => {
   })
 })
 
+describe('hasCoverage', () => {
+  it('treats a malformed coverage as none', () => {
+    expect(inCoverage(q('1', 'ANAT', 'Heart'), { topics: ['X'] } as any)).toBe(false)
+    expect(inCoverage(q('1', 'ANAT', 'Heart'), {} as any)).toBe(true)
+  })
+})
+
 describe('coverageBank', () => {
   it('narrows the bank, but falls back to all of it when nothing matches', () => {
     const bank = [q('1', 'ANAT', 'Heart'), q('2', 'PHYSIO', 'Renal')]
@@ -41,6 +48,10 @@ describe('matchSyllabus', () => {
       { line: 'Cardiac cycle', matches: ['Cardiac cycle'] },
       { line: 'Renal physiology', matches: ['Renal'] },
     ])
+  })
+  it('does not match a topic on generic shared words', () => {
+    const t = ['Upper limb nerves', 'Blood supply of the heart', 'Heart']
+    expect(matchSyllabus('Lower limb nerves\nArterial blood supply of brain\nHeart failure', t).map((x) => x.matches)).toEqual([[], [], ['Heart']])
   })
   it('ignores short and common words', () => {
     expect(matchSyllabus('Nerves of the upper limb', topics)[0].matches).toEqual(['Upper limb nerves'])
