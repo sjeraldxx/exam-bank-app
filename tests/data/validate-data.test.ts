@@ -79,3 +79,27 @@ test.skipIf(!DIR)('known tricky questions reveal the right item (or not the wron
   }
   expect(wrong).toEqual([])
 })
+
+test.skipIf(!DIR)('every course lesson parses, matches its diagrams, and is verified with sources', async () => {
+  const { checkLesson, parseLesson } = await import('../../src/course/parse')
+  const { sanitizeSvg } = await import('../../src/course/svg')
+  const problems: string[] = []
+  const svgs = new Map(files('course/diagrams', '.svg').map((f) => [f.split('/').pop()!.replace(/\.svg$/, ''), readFileSync(f, 'utf-8')]))
+  for (const [id, svg] of svgs) {
+    if (!sanitizeSvg(svg)) problems.push(`diagram ${id}: not valid SVG`)
+    if (/fill="#|stroke="#|fill="(?!none|var\()[a-z]/i.test(svg)) problems.push(`diagram ${id}: use var(--…) colors or none, not fixed colors`)
+  }
+  const ids = new Set<string>()
+  for (const f of files('course/lessons', '.json')) {
+    const at = relative(DIR!, f)
+    const r = parseLesson(readFileSync(f, 'utf-8'), at)
+    if (!r.lesson) { problems.push(`${at}: ${r.errors.join('; ')}`); continue }
+    const l = r.lesson
+    if (ids.has(l.id)) problems.push(`duplicate lesson id ${l.id}`)
+    ids.add(l.id)
+    if (!l.verified) problems.push(`${at}: not verified`)
+    if (!l.sources.length) problems.push(`${at}: no sources`)
+    checkLesson(l, svgs).forEach((p) => problems.push(`${at}: ${p}`))
+  }
+  expect(problems).toEqual([])
+})

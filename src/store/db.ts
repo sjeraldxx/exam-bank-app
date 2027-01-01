@@ -3,6 +3,10 @@ import { EXAM_SECONDS_DEFAULT } from '../domain/config'
 import type { Case, Credit } from '../csv/cases'
 import type { Event, Question, Station } from '../domain/types'
 import type { NoteFile } from '../notes/model'
+import type { Lesson } from '../course/types'
+
+/** A synced course file: a parsed lesson or a diagram's SVG text. */
+export type CourseFile = { lesson: Lesson } | { svg: string }
 
 export interface Settings {
   token?: string
@@ -42,6 +46,10 @@ export interface Store {
   getCredits(): Promise<Map<string, Credit>>
   setCredits(c: Map<string, Credit>): Promise<void>
   getStations(): Promise<Station[]>
+  /** Stores (or with null, removes) one course file by its repo path. */
+  putCourseFile(path: string, value: CourseFile | null): Promise<void>
+  /** Every synced lesson, diagram SVGs by diagram id (file name without .svg), and the paths stored. */
+  getCourse(): Promise<{ lessons: Lesson[]; svgs: Map<string, string>; files: string[] }>
   replaceStationFile(file: string, station: Station | null): Promise<void>
   putMedia(path: string, sha: string, blob: Blob): Promise<void>
   getMedia(path: string): Promise<Blob | null>
@@ -80,7 +88,7 @@ export function normalizeQuestion(q: any): Question {
 const sortByAt = (a: Event, b: Event) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1)
 
 export async function openStore(name = 'exam-bank'): Promise<Store> {
-  const db: IDBPDatabase = await openDB(name, 3, {
+  const db: IDBPDatabase = await openDB(name, 4, {
     upgrade(d, oldVersion) {
       if (oldVersion < 1) {
         d.createObjectStore('questions', { keyPath: 'id' }).createIndex('file', 'file')
@@ -94,6 +102,7 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
         d.createObjectStore('media') // key: path → { sha, blob }
       }
       if (oldVersion < 3) d.createObjectStore('notefiles') // key: content sha → Blob
+      if (oldVersion < 4) d.createObjectStore('course') // key: repo path → CourseFile
     },
   })
   const replaceByFile = async (storeName: 'cases' | 'stations', file: string, items: { id: string }[]) => {
@@ -149,6 +158,22 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
       await db.put('kv', [...c.values()], 'credits')
     },
     getStations: () => db.getAll('stations'),
+    async putCourseFile(path, value) {
+      if (value) await db.put('course', value, path)
+      else await db.delete('course', path)
+    },
+    async getCourse() {
+      const tx = db.transaction('course')
+      const [keys, values] = await Promise.all([tx.store.getAllKeys(), tx.store.getAll()])
+      const lessons: Lesson[] = []
+      const svgs = new Map<string, string>()
+      keys.forEach((k, i) => {
+        const v = values[i] as CourseFile
+        if ('lesson' in v) lessons.push(v.lesson)
+        else svgs.set(String(k).split('/').pop()!.replace(/\.svg$/, ''), v.svg)
+      })
+      return { lessons, svgs, files: keys.map(String) }
+    },
     replaceStationFile: (file, station) => replaceByFile('stations', file, station ? [station] : []),
     async putMedia(path, sha, blob) {
       await db.put('media', { sha, blob }, path)

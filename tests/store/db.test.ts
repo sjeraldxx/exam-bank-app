@@ -99,3 +99,36 @@ test('questions saved by the phase 1 app (media as text, no case) load in the ne
   const s = await openStore(name)
   expect((await s.getQuestions())[0]).toMatchObject({ id: 'OLD-1', media: [], case: '', type: 'mcq' })
 })
+
+test('a version 3 database upgrades to hold course files and keeps its questions', async () => {
+  const { openDB } = await import('idb')
+  const name = `upgrade3-${Date.now()}`
+  const v3 = await openDB(name, 3, {
+    upgrade(d) {
+      d.createObjectStore('questions', { keyPath: 'id' }).createIndex('file', 'file')
+      d.createObjectStore('events', { keyPath: 'id' })
+      d.createObjectStore('outbox', { keyPath: 'id' })
+      d.createObjectStore('kv')
+      d.createObjectStore('cases', { keyPath: 'id' }).createIndex('file', 'file')
+      d.createObjectStore('stations', { keyPath: 'id' }).createIndex('file', 'file')
+      d.createObjectStore('media')
+      d.createObjectStore('notefiles')
+    },
+  })
+  await v3.put('questions', q({ id: 'KEEP-3' }))
+  v3.close()
+  const s = await openStore(name)
+  expect((await s.getQuestions()).map((x) => x.id)).toEqual(['KEEP-3'])
+  const { parseLesson } = await import('../../src/course/parse')
+  const { lessonJson, SVG } = await import('../helpers/course')
+  const lesson = parseLesson(JSON.stringify(lessonJson()), 'course/lessons/01.json').lesson!
+  await s.putCourseFile('course/lessons/01.json', { lesson })
+  await s.putCourseFile('course/diagrams/wall.svg', { svg: SVG })
+  let c = await s.getCourse()
+  expect(c.lessons.map((l) => l.id)).toEqual(['wall-layers'])
+  expect(c.svgs.get('wall')).toBe(SVG)
+  expect(c.files.sort()).toEqual(['course/diagrams/wall.svg', 'course/lessons/01.json'])
+  await s.putCourseFile('course/lessons/01.json', null)
+  c = await s.getCourse()
+  expect(c.lessons).toEqual([])
+})

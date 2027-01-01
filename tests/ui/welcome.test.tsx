@@ -8,7 +8,7 @@ describe('Welcome', () => {
     const field = await screen.findByLabelText(/what should i call you/i)
     fireEvent.input(field, { target: { value: 'Ana' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    await screen.findByText(/Ana/)
+    await screen.findByText(/\bAna\b/)
     const evs = await store.getEvents()
     expect(evs.some((e: any) => e.kind === 'profile' && e.name === 'Ana')).toBe(true)
   })
@@ -22,7 +22,7 @@ describe('Welcome', () => {
   })
   it('is skipped when a name already synced from another device', async () => {
     await renderApp({ settings: { welcomed: false }, events: [{ kind: 'profile', id: 'p1', at: '2026-12-11T10:00:00Z', device: 'ipad', name: 'Ana' } as any] })
-    await screen.findByText(/Ana/)
+    await screen.findByText(/\bAna\b/)
     expect(screen.queryByLabelText(/what should i call you/i)).toBeNull()
   })
 })

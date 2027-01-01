@@ -13,6 +13,8 @@ import { confusionPairs, topicStatuses, type TopicInfo } from '../stats/coverage
 import { overconfident } from '../stats/calibration'
 import { normalizeQuestion, type Settings, type Store } from '../store/db'
 import { GitHub } from '../sync/github'
+import type { Lesson } from '../course/types'
+import { dueRecall, lessonProgress, recallSchedule } from '../course/progress'
 import { needsFullSync, sync } from '../sync/sync'
 
 export interface Deps {
@@ -23,7 +25,7 @@ export interface Deps {
   initialRoute?: Route
 }
 
-export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note' | 'calendar'
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note' | 'calendar' | 'course' | 'lesson' | 'courserecall'
 
 export interface Data {
   bank: Question[]
@@ -45,6 +47,10 @@ export interface Data {
   name?: string
   /** Questions last answered wrong while sure. */
   overconfident: string[]
+  /** Synced course lessons, diagram SVGs by id, and the recall items due now. */
+  lessons: Lesson[]
+  svgs: Map<string, string>
+  recallDue: string[]
 }
 
 export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
@@ -84,7 +90,11 @@ export interface AppCtx {
   /** Show only notes tagged with this subject (set from Progress). */
   notesSubject: SubjectCode | null
   setNotesSubject: (s: SubjectCode | null) => void
+  /** The lesson open in the player, or the recall items being reviewed. */
+  courseNav: CourseNav
+  setCourseNav: (n: CourseNav) => void
 }
+export interface CourseNav { lessonId?: string; recall?: string[] }
 export interface RecallSet { title: string; qids: string[] }
 /** A note to open, optionally at a page with a search to highlight. */
 export interface OpenNote { path: string; sha: string; page?: number; query?: string }
@@ -102,7 +112,7 @@ export function guessDevice(): string {
   return 'browser'
 }
 
-interface Extra { cases: Case[]; credits: Map<string, Credit>; media: Set<string>; stations: Station[] }
+interface Extra { cases: Case[]; credits: Map<string, Credit>; media: Set<string>; stations: Station[]; lessons: Lesson[]; svgs: Map<string, string> }
 
 function derive(bank: Question[], events: Event[], settings: Settings, now: Date, extra: Extra): Data {
   const overlay = verifiedOverlay(events)
@@ -130,6 +140,9 @@ function derive(bank: Question[], events: Event[], settings: Settings, now: Date
     stations: extra.stations,
     name: currentName(events),
     overconfident: overconfident(events, b),
+    lessons: extra.lessons,
+    svgs: extra.svgs,
+    recallDue: dueRecall(recallSchedule(events), now, extra.lessons, lessonProgress(events).done),
   }
 }
 
@@ -149,19 +162,20 @@ export function useAppState(deps: Deps): AppCtx {
   const [notesFolder, setNotesFolder] = useState('notes')
   const [openNote, setOpenNote] = useState<OpenNote | null>(null)
   const [notesSubject, setNotesSubject] = useState<SubjectCode | null>(null)
+  const [courseNav, setCourseNav] = useState<CourseNav>({})
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
-    const [bank, events, settings, cases, credits, mediaIdx, stations] = await Promise.all([
+    const [bank, events, settings, cases, credits, mediaIdx, stations, course] = await Promise.all([
       deps.store.getQuestions(), deps.store.getEvents(), deps.store.getSettings(),
-      deps.store.getCases(), deps.store.getCredits(), deps.store.mediaIndex(), deps.store.getStations(),
+      deps.store.getCases(), deps.store.getCredits(), deps.store.mediaIndex(), deps.store.getStations(), deps.store.getCourse(),
     ])
     if (!settings.device) {
       settings.device = guessDevice()
       await deps.store.setSettings({ device: settings.device })
     }
     settingsRef.current = settings
-    setData(derive(bank, events, settings, now(), { cases, credits, media: new Set(mediaIdx.keys()), stations }))
+    setData(derive(bank, events, settings, now(), { cases, credits, media: new Set(mediaIdx.keys()), stations, lessons: course.lessons, svgs: course.svgs }))
   }, [deps.store])
 
   const github = useCallback(() => (settingsRef.current ? makeGitHub(settingsRef.current) : null), [])
@@ -238,7 +252,7 @@ export function useAppState(deps: Deps): AppCtx {
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
-      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote, notesSubject, setNotesSubject,
+      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote, notesSubject, setNotesSubject, courseNav, setCourseNav,
     }),
     [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote, notesSubject],
   )

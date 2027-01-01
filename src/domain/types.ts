@@ -95,10 +95,18 @@ export type CalItemEvent = {
 /** Done, partly done or skipped, for a block or item on a date; status null clears it. */
 export type BlockStatusEvent = { kind: 'blockstatus'; id: string; at: string; device: string; date: string; ref: string; status: 'done' | 'partial' | 'skipped' | null; reason?: string }
 
+/** Where you are in a course lesson (the step you last saw). */
+export type LessonStepEvent = { kind: 'lessonstep'; id: string; at: string; device: string; lessonId: string; step: number }
+/** A course lesson finished; its recall items join your reviews. */
+export type LessonDoneEvent = { kind: 'lessondone'; id: string; at: string; device: string; lessonId: string }
+/** Your self-grade for one recall item ("<lessonId>/<itemId>"). */
+export type RecallEvent = { kind: 'recall'; id: string; at: string; device: string; itemId: string; rating: 'again' | 'hard' | 'good' }
+
 export type Event =
   | AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent | ProfileEvent
   | PlanEvent | MissTagEvent | MockStartEvent | MockBlockEvent | NoteMarkEvent | NoteTagEvent | NoteReadEvent
   | TemplateEvent | DayTypeEvent | BlockEditEvent | CalItemEvent | BlockStatusEvent
+  | LessonStepEvent | LessonDoneEvent | RecallEvent
 
 // ── OSCE (phase 3) ──────────────────────────────────────────────
 export type Ward = 'IM' | 'PEDIA' | 'OB' | 'SURG' | 'FCM' | 'PSYCH'
