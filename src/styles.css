@@ -1009,3 +1009,8 @@ fieldset { min-width: 0; }
 .notes-link ul { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .6rem; }
 .notes-link li p { margin: .2rem 0 .3rem; }
 .feedback .notes-link, .feedback > .btn.small { margin-top: .6rem; }
+
+/* Course tabs */
+.course-tabs { display: flex; gap: .3rem; margin: 0 0 .8rem; flex-wrap: wrap; }
+.course-tabs button { flex: 1; min-width: 0; padding: .55rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer; }
+.course-tabs button.on { background: var(--brand); color: var(--brand-ink); border-color: transparent; }

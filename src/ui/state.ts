@@ -94,7 +94,7 @@ export interface AppCtx {
   courseNav: CourseNav
   setCourseNav: (n: CourseNav) => void
 }
-export interface CourseNav { lessonId?: string; recall?: string[] }
+export interface CourseNav { lessonId?: string; recall?: string[]; course?: import('../course/types').CourseId }
 export interface RecallSet { title: string; qids: string[] }
 /** A note to open, optionally at a page with a search to highlight. */
 export interface OpenNote { path: string; sha: string; page?: number; query?: string; /** Where the back button returns (a question it was opened from). */ back?: 'quiz' | 'bank' }
@@ -260,6 +260,6 @@ export function useAppState(deps: Deps): AppCtx {
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
       activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote, notesSubject, setNotesSubject, courseNav, setCourseNav,
     }),
-    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote, notesSubject],
+    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote, notesSubject, courseNav],
   )
 }

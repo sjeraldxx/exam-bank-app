@@ -262,7 +262,7 @@ function BlockRow({ p, date, b, now, past, open, onToggle }: { p: P; date: strin
           {study && (app.data?.recallDue.length ?? 0) > 0 && (
             <div class="row tight">
               <button class="btn primary small" onClick={() => { app.setCourseNav({ recall: app.data!.recallDue.slice(0, 30) }); app.go('courserecall') }}>
-                <Icon name="layers" size={18} />Anatomy course review ({app.data!.recallDue.length} due)
+                <Icon name="layers" size={18} />Course review ({app.data!.recallDue.length} due)
               </button>
             </div>
           )}

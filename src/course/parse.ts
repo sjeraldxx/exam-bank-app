@@ -1,3 +1,4 @@
+import { COURSE_IDS } from './courses'
 import { sanitizeSvg } from './svg'
 import { MAX_MINUTES, MAX_PARTS, type DiagramSpec, type Lesson, type RecallItem, type Step } from './types'
 
@@ -16,7 +17,9 @@ export function parseLesson(text: string, file: string): { lesson: Lesson | null
   const errors: string[] = []
   const need = (cond: boolean, msg: string) => { if (!cond) errors.push(msg) }
   for (const k of ['id', 'unit', 'title', 'goal', 'leaveOut']) need(!!str(j?.[k]), `${k} is missing`)
-  need(j?.kind === 'anatomy' || j?.kind === 'surgery', 'kind must be anatomy or surgery')
+  need(['anatomy', 'surgery', 'core', 'clinical'].includes(j?.kind), 'kind must be anatomy, surgery, core or clinical')
+  const course = j?.course ?? 'anatomy'
+  need(COURSE_IDS.includes(course), `course must be one of ${COURSE_IDS.join(', ')}`)
   need(Number.isInteger(j?.unitOrder) && Number.isInteger(j?.order), 'unitOrder and order must be whole numbers')
   const minutes = Number(j?.minutes)
   need(minutes > 0 && minutes <= MAX_MINUTES, `minutes must be between 1 and ${MAX_MINUTES}`)
@@ -65,6 +68,7 @@ export function parseLesson(text: string, file: string): { lesson: Lesson | null
         steps.push({ type: 'mnemonic', mnemonic: str(s.mnemonic), expansion: strs(s.expansion), ...(str(s.tip) ? { tip: str(s.tip) } : {}) })
         break
       case 'surgeon':
+      case 'clinical':
       case 'note':
         need(!!str(s.text), `${at}: text is missing`)
         steps.push({ type: s.type, text: str(s.text) })
@@ -118,7 +122,7 @@ export function parseLesson(text: string, file: string): { lesson: Lesson | null
   if (errors.length) return { lesson: null, errors }
   return {
     lesson: {
-      id: str(j.id), unit: str(j.unit), unitOrder: j.unitOrder, order: j.order, title: str(j.title), kind: j.kind, minutes,
+      id: str(j.id), course, unit: str(j.unit), unitOrder: j.unitOrder, order: j.order, title: str(j.title), kind: j.kind, minutes,
       goal: str(j.goal), leaveOut: str(j.leaveOut), diagrams, steps, items, sources, verified: j.verified === true, file,
     },
     errors: [],

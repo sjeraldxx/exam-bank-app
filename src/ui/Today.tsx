@@ -1,3 +1,5 @@
+import { pickCourse } from '../course/courses'
+import { nextCoverage } from '../stats/examCoverage'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { courseOrder, lessonProgress, nextLesson } from '../course/progress'
 import { startSession } from '../session/engine'
@@ -54,7 +56,9 @@ export function TodayCard() {
 
   const choose = (minutes: TodayMinutes) => {
     const lessons = [...d.lessons].sort(courseOrder)
-    const next = nextLesson(lessons, lessonProgress(d.events).done)
+    const done = lessonProgress(d.events).done
+    const course = pickCourse(lessons, d.events, nextCoverage(d.events, d.today)?.coverage)
+    const next = nextLesson(lessons.filter((x) => x.course === course), done) ?? nextLesson(lessons, done)
     const lines = buildToday({ minutes, due: d.due.length, recallDue: d.recallDue.length, newLeft: newLeft(app, counts), lesson: next ? { id: next.id, title: next.title, minutes: next.minutes } : undefined })
     const s = { date: d.today, minutes, lines, base: counts }
     save(s); setStored(s)
@@ -63,7 +67,7 @@ export function TodayCard() {
   const open = (l: TodayLine) => {
     setMsg(null)
     if (l.kind === 'recall') { app.setCourseNav({ recall: d.recallDue.slice(0, l.target) }); app.go('courserecall'); return }
-    if (l.kind === 'lesson') { app.setCourseNav({ lessonId: l.lessonId }); app.go('lesson'); return }
+    if (l.kind === 'lesson') { app.setCourseNav({ lessonId: l.lessonId, course: d.lessons.find((x) => x.id === l.lessonId)?.course }); app.go('lesson'); return }
     const t = app.now()
     const left = Math.max(1, l.target - (counts[l.kind] - stored!.base[l.kind]))
     const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, now: t, rand: app.rand, hasMedia: (p: string) => d.media.has(p), caseMedia: (id: string) => d.cases.get(id)?.media ?? [] }
