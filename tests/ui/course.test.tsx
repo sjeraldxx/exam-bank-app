@@ -93,3 +93,29 @@ test('a lesson opens at the step last seen on another device', async () => {
   expect(await screen.findByLabelText(/step 4 of 6/i)).toBeTruthy()
   expect(screen.getByText(/hands in pockets/i)).toBeTruthy()
 })
+
+test('a table-cell item accepts its short aliases and still rejects the other row', async () => {
+  const j: any = lessonJson()
+  j.items[3] = { ...j.items[3], aliases: ['up medially'] }
+  await renderApp({ seed: async (store: any) => {
+    await store.putCourseFile('course/lessons/01.json', { lesson: parseLesson(JSON.stringify(j), 'course/lessons/01.json').lesson })
+    await store.putCourseFile('course/diagrams/wall.svg', { svg: SVG })
+  } })
+  await openLesson()
+  for (let i = 0; i < 5; i++) click(/^next$/i)
+  click(/finish lesson/i)
+  for (let i = 0; i < 3; i++) {
+    await screen.findByRole('region', { name: new RegExp(`recall ${i + 1} of 4`, 'i') })
+    if (i === 2) for (const name of ['Skin', 'External oblique', 'Internal oblique']) click(new RegExp(`^${name}$`))
+    else click(/show answer/i)
+    click(/^got it$/i)
+  }
+  const item = await screen.findByRole('region', { name: /recall 4 of 4/i })
+  const box = within(item).getByLabelText(/your answer/i)
+  fireEvent.input(box, { target: { value: 'up medially' } })
+  click(/^check$/i)
+  expect(await within(item).findByText(/^matches$/i)).toBeTruthy()
+  fireEvent.input(box, { target: { value: 'down and medially' } })
+  click(/^check$/i)
+  expect(await within(item).findByText(/doesn't match/i)).toBeTruthy()
+})

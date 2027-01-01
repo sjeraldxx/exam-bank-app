@@ -104,7 +104,7 @@ export function parseLesson(text: string, file: string): { lesson: Lesson | null
         const step = steps[int(it.step)]
         const cell = step?.type === 'table' ? step.rows[int(it.row)]?.cells[int(it.col)] : undefined
         need(!!cell, `${at}: that table cell does not exist`)
-        items.push({ id, type: 'cell', step: int(it.step), row: int(it.row), col: int(it.col) })
+        items.push({ id, type: 'cell', step: int(it.step), row: int(it.row), col: int(it.col), ...(strs(it.aliases).length ? { aliases: strs(it.aliases) } : {}) })
         break
       }
       default:

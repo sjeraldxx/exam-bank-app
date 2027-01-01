@@ -298,7 +298,7 @@ function RecallCard({ lesson, item, n, total, onGrade }: { lesson: Lesson; item:
   } else if (item.type === 'cell') {
     const st = lesson.steps[item.step] as Extract<Step, { type: 'table' }>
     prompt = 'Fill the missing cell.'
-    answer = st.rows[item.row].cells[item.col]
+    answer = st.rows[item.row].cells[item.col]; aliases = item.aliases ?? []
     others = st.rows.filter((_, ri) => ri !== item.row).map((row) => row.cells[item.col]).filter(Boolean)
     body = (
       <div class="table-wrap">
