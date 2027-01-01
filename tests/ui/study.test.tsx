@@ -12,7 +12,7 @@ test('lock-in check-in with a question goal writes a checkin event', async () =>
   click(/set today's goal/i)
   await screen.findByText(/goal: 2 questions/i)
   const evs = await store.getEvents()
-  expect(evs).toEqual([expect.objectContaining({ kind: 'checkin', dayType: 'lockin', date: '2026-12-12', goal: { kind: 'count', n: 2 } })])
+  expect(evs.filter((e) => e.kind !== 'daytype')).toEqual([expect.objectContaining({ kind: 'checkin', dayType: 'lockin', date: '2026-12-12', goal: { kind: 'count', n: 2 } })])
 })
 
 async function startTutor(opts: { fixed?: boolean } = {}) {

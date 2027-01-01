@@ -21,7 +21,8 @@ import { SUBJECT_CODES } from '../domain/config'
 import { startPlanRound } from './planSession'
 import { daysText } from './Plan'
 import { useMedia } from './useMedia'
-import { TodayPlan } from './Calendar'
+import { planned, TodayPlan } from './Calendar'
+import { plannerState } from '../planner/engine'
 
 export function goalText(goal?: Goal): string {
   if (!goal) return 'No goal set'
@@ -238,6 +239,7 @@ export function Home() {
     go('quiz')
   }
 
+  const planDone = planned(plannerState(d.events), d.today)
   const subjectsInBank = SUBJECT_CODES.filter((x) => d.bank.some((q) => q.subject === x))
   const om = openMock(d.events, subjectsInBank)
   const mockText = om ? `${om.blocks.size} of ${subjectsInBank.length} subjects done` : 'Timed, scored like the PLE'
@@ -254,7 +256,8 @@ export function Home() {
         </button>
       </header>
 
-      {!c ? <div class="hero card"><CheckIn /></div> : (
+      {!planDone && <TodayPlan />}
+      {!planDone ? null : !c ? <div class="hero card"><CheckIn /></div> : (
         <section class={`hero card ${c.dayType}`} aria-label="Today">
           <div class="hero-top">
             {c.dayType === 'lockin' && goalN !== undefined
@@ -273,7 +276,7 @@ export function Home() {
           {session && <p class="muted small-note">You have a paused session.</p>}
         </section>
       )}
-      <TodayPlan />
+      {planDone && <TodayPlan />}
       {!sideBySide && <Countdown />}
       {!c && session && (
         <section class="resume">

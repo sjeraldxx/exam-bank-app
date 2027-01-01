@@ -872,3 +872,38 @@ fieldset { min-width: 0; }
   .block-open { flex-basis: 100%; }
   .marks { padding: 0 0 10px 98px; margin-top: -4px; }
 }
+.add-btn { margin: 0 0 12px; }
+.add-activity { margin: 0 0 12px; }
+.add-activity h3 { margin: 0 0 4px; }
+.add-activity .field input[type='text'], .add-activity select { min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); font-weight: 400; }
+.add-activity .seg { margin: 6px 0; }
+.add-activity .seg label { padding: 7px 12px; font-size: 14px; }
+.moves { margin: 6px 0 10px; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; }
+.miss-text { color: var(--miss); }
+.linkish { background: none; border: 0; padding: 8px 0 0; color: var(--scrub); text-decoration: underline; font-size: 15px; min-height: 36px; }
+.plan-day h3 { margin: 0 0 6px; }
+.plan-day > p { margin: 6px 0; }
+.plan-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.plan-choice { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); min-height: 64px; }
+.plan-choice span { color: var(--ink-2); font-size: 14px; }
+.plan-choice.suggested { border-color: var(--scrub); background: var(--scrub-soft); }
+.plan-preview { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; font-size: 15px; }
+.plan-preview li { border-left: 3px solid var(--line); padding-left: 8px; }
+.plan-preview li span { color: var(--ink-2); font-variant-numeric: tabular-nums; display: inline-block; min-width: 70px; }
+.plan-preview .cat-class { border-color: var(--scrub); }
+.plan-preview .cat-review, .plan-preview .cat-preview, .plan-preview .cat-deep, .plan-preview .cat-bank, .plan-preview .cat-mock, .plan-preview .cat-planning { border-color: var(--study); }
+.plan-preview .cat-chore { border-color: var(--amber); }
+.plan-preview .cat-exercise, .plan-preview .cat-leisure { border-color: var(--right); }
+.reminders { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 20px)); z-index: 60; display: grid; gap: 8px; }
+.reminder { display: flex; align-items: center; gap: 12px; background: var(--ink); color: var(--bg); border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.reminder p { margin: 0; flex: 1; display: flex; flex-direction: column; }
+.reminder button { background: none; border: 0; color: inherit; width: 40px; height: 40px; display: grid; place-items: center; }
+.ahead { display: flex; gap: 10px; align-items: flex-start; background: var(--amber-soft); border-radius: var(--radius-sm); padding: 10px 12px; margin: 8px 0; }
+.ahead p { margin: 0; font-size: 15px; }
+.ahead .icon { flex: none; margin-top: 2px; color: var(--amber); }
+.plan-preview li.added em { color: var(--amber); font-style: normal; font-size: 13px; }
+.tomorrow-set { text-align: left; margin: 10px 0 0; }
+.date-field input { min-height: 44px; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); max-width: 220px; }
+.reminder-settings { margin-top: 20px; }
+.reminder-settings summary { font-weight: 600; cursor: pointer; min-height: 32px; }
+.reminder-settings .small-note { text-align: left; }

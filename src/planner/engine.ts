@@ -214,3 +214,18 @@ export function nowAndNext(day: Day, minutes: number): { now: DayBlock | null; n
   const next = day.blocks.find((b) => b.start > minutes) ?? null
   return { now, next }
 }
+
+/**
+ * Reminders due now: blocks with a reminder whose time (start minus the reminder minutes) has come, up to 10
+ * minutes after the block starts. Activities you added always remind you; routine blocks only when `routine` is on.
+ * Blocks already marked, and ones in `fired`, are left out.
+ */
+export function dueReminders(s: PlannerState, day: Day, minutes: number, routine: boolean, fired: Set<string>): DayBlock[] {
+  return day.blocks.filter((b) => {
+    if (b.alert === undefined || (b.source === 'template' && !routine)) return false
+    if (statusOf(s, day.date, b.ref)) return false
+    if (fired.has(reminderKey(day.date, b))) return false
+    return minutes >= b.start - b.alert && minutes < b.start + 10
+  })
+}
+export const reminderKey = (date: string, b: DayBlock) => `${date}|${b.ref}|${b.start}`

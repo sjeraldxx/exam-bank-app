@@ -59,7 +59,7 @@ test('changing the kind of day swaps the schedule', async () => {
   fireEvent.click(screen.getByRole('radio', { name: /^rest day$/i }))
   await waitFor(() => expect(screen.queryByText('Family & Community Health 2')).toBeNull())
   expect(screen.getByText(/meals, rest and a short review/i)).toBeTruthy()
-  expect((await store.getEvents()).find((e) => e.kind === 'daytype')).toMatchObject({ date: '2027-01-04', dayType: 'rest' })
+  expect((await store.getEvents()).find((e) => e.kind === 'daytype' && e.date === '2027-01-04')).toMatchObject({ date: '2027-01-04', dayType: 'rest' })
 })
 
 test('moving a block or taking it off applies to that day only', async () => {
@@ -72,7 +72,7 @@ test('moving a block or taking it off applies to that day only', async () => {
   click(/save time/i)
   await screen.findByText(/changed today/i)
   fireEvent.click(screen.getByRole('button', { name: /review today: fch2/i, expanded: false }))
-  click(/take off this day/i)
+  click(/remove from this day/i)
   const skipped = await screen.findByRole('heading', { name: /taken off this day/i })
   expect(within(skipped.closest('div')!).getByText(/review today: fch2/i)).toBeTruthy()
   click(/bring back/i)
@@ -90,7 +90,7 @@ test('the week view lists classes per day and opens a day', async () => {
   await goToJan4()
   fireEvent.click(screen.getByRole('radio', { name: /^week$/i }))
   expect(screen.getByText(/week of mon.*jan 4/i)).toBeTruthy()
-  expect(screen.getByText(/pickleball/i)).toBeTruthy()
+  expect(within(screen.getByRole('list', { name: /days this week/i })).getByText(/pickleball/i)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: /tuesday.*january 5/i }))
   await screen.findByRole('list', { name: /schedule for tuesday.*january 5/i })
   expect(screen.getByText('Pediatrics')).toBeTruthy()
