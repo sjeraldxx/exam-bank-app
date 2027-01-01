@@ -20,6 +20,12 @@ describe('parseLesson', () => {
     expect((lesson!.steps[0] as any).columns).toEqual(['', 'A', 'B'])
   })
 
+  it('keeps short answers a cell item accepts', () => {
+    const { lesson, errors } = parse({ steps: [{ type: 'table', columns: ['A', 'B'], rows: [{ cells: ['Roots', 'S2, S3, S4'] }] }], items: [{ id: 'c', type: 'cell', step: 0, row: 0, col: 1, aliases: ['S2-S4', ' S2 to S4 '] }] })
+    expect(errors).toEqual([])
+    expect(lesson!.items[0]).toMatchObject({ type: 'cell', aliases: ['S2-S4', 'S2 to S4'] })
+  })
+
   it('rejects bad JSON', () => {
     const r = parseLesson('{nope', 'x.json')
     expect(r.lesson).toBeNull()
