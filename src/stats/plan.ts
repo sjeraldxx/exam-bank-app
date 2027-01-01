@@ -1,6 +1,7 @@
 import { localDate, parseLocalDate } from '../domain/config'
 import type { Event, ExamDate, PlanEvent, Question, SubjectCode } from '../domain/types'
 import type { SubjectReadiness } from './readiness'
+import { coverageBank } from './examCoverage'
 
 /** The last two weeks before an exam are kept for review and mock exams, not new questions. */
 export const REVIEW_DAYS = 14
@@ -38,6 +39,7 @@ export interface DayPlan {
 export function dayPlan(bank: Question[], events: Event[], due: string[], today: string): DayPlan | null {
   const exam = nextExam(examDates(events), today)
   if (!exam) return null
+  bank = coverageBank(bank, exam.coverage)
   const first = new Map<string, string>()
   let dueDone = 0
   for (const e of events) if (e.kind === 'attempt') {
