@@ -998,3 +998,9 @@ fieldset { min-width: 0; }
 .coverage textarea, .coverage input[type=search] { width: 100%; box-sizing: border-box; }
 .coverage .chips li { display: contents; }
 .exam-cov .rr-bar { display: block; margin: .3rem 0 .7rem; }
+
+/* My reports */
+.report-list { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .6rem; }
+.report-list li { display: flex; gap: .6rem; align-items: flex-start; }
+.report-list p { margin: .2rem 0; }
+.badge.fixed { background: var(--right-soft); color: var(--ink); }

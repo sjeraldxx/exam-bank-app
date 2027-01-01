@@ -1,3 +1,4 @@
+import { FIXES_PATH, parseFixes } from '../review/reports'
 import { parseBank, serializeBank, type ParseResult } from '../csv/bank'
 import { parseCases, parseCredits } from '../csv/cases'
 import { parseStation } from '../osce/station'
@@ -131,6 +132,15 @@ async function pull(store: Store, gh: GitHub) {
       const r = parseCredits(file.text)
       remember('media/credits.csv', file.sha, r.errors.map((e) => rowMsg('media/credits.csv', e)))
       await store.setCredits(r.credits)
+    }
+  }
+
+  // Fix notes for the student's question reports
+  if (tree.has(FIXES_PATH) && !unchanged(FIXES_PATH)) {
+    const file = await gh.get(FIXES_PATH)
+    if (file) {
+      remember(FIXES_PATH, file.sha, [])
+      await store.setFixes(parseFixes(file.text))
     }
   }
 
