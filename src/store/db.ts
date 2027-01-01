@@ -1,3 +1,4 @@
+import type { Fixes } from '../review/reports'
 import { openDB, type IDBPDatabase } from 'idb'
 import { EXAM_SECONDS_DEFAULT } from '../domain/config'
 import type { Case, Credit } from '../csv/cases'
@@ -43,6 +44,8 @@ export interface Store {
   setActiveStation(s: unknown | null): Promise<void>
   getCases(): Promise<Case[]>
   putCases(file: string, cases: Case[]): Promise<void>
+  getFixes(): Promise<Fixes>
+  setFixes(f: Fixes): Promise<void>
   getCredits(): Promise<Map<string, Credit>>
   setCredits(c: Map<string, Credit>): Promise<void>
   getStations(): Promise<Station[]>
@@ -150,6 +153,8 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
     },
     getCases: () => db.getAll('cases'),
     putCases: (file, cases) => replaceByFile('cases', file, cases),
+    getFixes: async () => ((await db.get('kv', 'fixes')) ?? {}) as Fixes,
+    async setFixes(f) { await db.put('kv', f, 'fixes') },
     async getCredits() {
       const rows = ((await db.get('kv', 'credits')) ?? []) as Credit[]
       return new Map(rows.map((c) => [c.file, c]))

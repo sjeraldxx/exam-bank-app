@@ -5,6 +5,8 @@ import { dayPlan, examDates, REVIEW_DAYS } from '../stats/plan'
 import { Icon } from './Icon'
 import { startPlanRound } from './planSession'
 import { useApp } from './state'
+import { CoverageEditor, coverageText } from './CoverageEditor'
+import { SUBJECT_CODES } from '../domain/config'
 
 const SUGGESTED = ['Comprehensive exam', 'Physician Licensure Exam (PLE)']
 
@@ -21,12 +23,15 @@ export function Plan() {
   const saved = examDates(d.events)
   const [rows, setRows] = useState<ExamDate[]>(saved.length ? saved : [{ label: SUGGESTED[0], date: '' }])
   const [msg, setMsg] = useState<string | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
+  const topics = [...new Set(d.bank.map((q) => q.topic))].sort()
+  const subjects = SUBJECT_CODES.filter((s) => d.bank.some((q) => q.subject === s))
   const plan = dayPlan(d.bank, d.events, d.due, d.today)
 
   const set = (i: number, p: Partial<ExamDate>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
   const valid = rows.filter((r) => r.label.trim() && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
   const save = async () => {
-    await record([{ kind: 'plan', id: newId(), at: now().toISOString(), device: d.settings.device, exams: valid.map((r) => ({ label: r.label.trim(), date: r.date })) }])
+    await record([{ kind: 'plan', id: newId(), at: now().toISOString(), device: d.settings.device, exams: valid.map((r) => ({ label: r.label.trim(), date: r.date, ...(r.coverage && (r.coverage.subjects.length || r.coverage.topics.length) ? { coverage: r.coverage } : {}) })) }])
     setMsg('Saved. Your countdown and daily plan are on the Study page.')
   }
 
@@ -51,6 +56,10 @@ export function Plan() {
                 <input type="date" value={r.date} min={d.today} onInput={(e) => set(i, { date: (e.target as HTMLInputElement).value })} />
               </label>
               <button class="iconbtn" aria-label={`Remove ${r.label || 'exam'}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}><Icon name="close" /></button>
+              <button class="linkbtn cov-toggle" aria-expanded={editing === i} aria-label={`What ${r.label || 'this exam'} covers: ${coverageText(r.coverage)}`} onClick={() => setEditing(editing === i ? null : i)}>
+                Covers: {coverageText(r.coverage)} <Icon name={editing === i ? 'chevronDown' : 'chevron'} size={16} />
+              </button>
+              {editing === i && <CoverageEditor label={r.label || 'this exam'} value={r.coverage} topics={topics} subjects={subjects} onChange={(c) => set(i, { coverage: c })} />}
             </li>
           ))}
         </ul>

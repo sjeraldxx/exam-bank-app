@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 import { MediaImage } from './MediaImage'
 import { useApp } from './state'
 import { ClaudeButtons, LawBadge } from './ReviewTools'
+import { NotesLink } from './NotesLink'
 
 export function QuestionView({ q, onBack }: { q: Question; onBack: () => void }) {
   const { data, record, now } = useApp()
@@ -47,6 +48,7 @@ export function QuestionView({ q, onBack }: { q: Question; onBack: () => void })
         {q.hook && <p class="hook">{q.hook}</p>}
         <LawBadge q={q} />
         <ClaudeButtons q={q} />
+        <NotesLink key={q.id} q={q} />
       </div>
       <div class="row">
         {q.verified

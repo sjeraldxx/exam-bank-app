@@ -49,12 +49,12 @@ export type SessionEvent = {
   kind: 'session'; id: string; at: string; device: string; sessionId: string
   status: 'finished' | 'abandoned'; fixed: boolean; size: number
 }
-export type VerifyEvent = { kind: 'verify'; id: string; at: string; device: string; qid: string; verified: boolean }
+export type VerifyEvent = { kind: 'verify'; id: string; at: string; device: string; qid: string; verified: boolean; source?: { path: string; page: number } }
 export type FlagEvent = { kind: 'flag'; id: string; at: string; device: string; qid: string; note: string }
 export type ProfileEvent = { kind: 'profile'; id: string; at: string; device: string; name: string }
 
 /** Exam dates to count down to; the latest plan event wins. */
-export interface ExamDate { label: string; date: string }
+export interface ExamDate { label: string; date: string; coverage?: { subjects: SubjectCode[]; topics: string[] } }
 export type PlanEvent = { kind: 'plan'; id: string; at: string; device: string; exams: ExamDate[] }
 
 /** Why a question was missed, tagged after the fact; the latest tag per session and question wins. */

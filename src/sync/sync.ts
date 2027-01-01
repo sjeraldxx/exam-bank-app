@@ -1,3 +1,4 @@
+import { FIXES_PATH, parseFixes } from '../review/reports'
 import { parseBank, serializeBank, type ParseResult } from '../csv/bank'
 import { parseCases, parseCredits } from '../csv/cases'
 import { parseStation } from '../osce/station'
@@ -133,6 +134,19 @@ async function pull(store: Store, gh: GitHub) {
       await store.setCredits(r.credits)
     }
   }
+
+  // Fix notes for the student's question reports
+  if (tree.has(FIXES_PATH) && !unchanged(FIXES_PATH)) {
+    const file = await gh.get(FIXES_PATH)
+    if (file) {
+      const fixes = parseFixes(file.text)
+      const broken = file.text.trim() !== '{}' && !Object.keys(fixes).length
+      remember(FIXES_PATH, file.sha, broken ? [`${FIXES_PATH}: no readable fix notes in it — reports show as open.`] : [])
+      await store.setFixes(fixes)
+    }
+  }
+
+  else if (!tree.has(FIXES_PATH)) await store.setFixes({})
 
   // OSCE stations
   const stationFiles = paths('osce/', '.json')

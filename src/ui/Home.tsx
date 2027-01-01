@@ -23,6 +23,7 @@ import { daysText } from './Plan'
 import { useMedia } from './useMedia'
 import { planned, TodayPlan } from './Calendar'
 import { CourseCard } from './Course'
+import { TodayCard } from './Today'
 import { plannerState } from '../planner/engine'
 
 export function goalText(goal?: Goal): string {
@@ -258,6 +259,7 @@ export function Home() {
       </header>
 
       {!planDone && <TodayPlan />}
+      <TodayCard />
       {!planDone ? null : !c ? <div class="hero card"><CheckIn /></div> : (
         <section class={`hero card ${c.dayType}`} aria-label="Today">
           <div class="hero-top">

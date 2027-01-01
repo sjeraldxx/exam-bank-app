@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
+import { myReports, type Fixes } from '../review/reports'
 import { SUBJECTS, SUBJECT_CODES } from '../domain/config'
 import type { SubjectCode } from '../domain/types'
 import { Icon } from './Icon'
@@ -8,6 +9,39 @@ import { useApp } from './state'
 import { useWide } from './useMedia'
 import { lawReport, recheckPrompt, STALE_MONTHS } from '../stats/laws'
 import { copyText } from '../claude/prompts'
+
+function MyReports({ onOpen }: { onOpen: (id: string) => void }) {
+  const { data, store } = useApp()
+  const d = data!
+  const [fixes, setFixes] = useState<Fixes>({})
+  const [open, setOpen] = useState(false)
+  useEffect(() => { void store.getFixes().then(setFixes) }, [d.events, d.settings.lastSync])
+  const reports = myReports(d.events, fixes, d.bank)
+  if (!reports.length) return null
+  const openCount = reports.filter((r) => !r.fix).length
+  return (
+    <section class="card reports">
+      <button class="linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>
+        My reports ({reports.length}){openCount ? ` · ${openCount} open` : ' · all fixed'} <Icon name={open ? 'chevronDown' : 'chevron'} size={16} />
+      </button>
+      {open && (
+        <ul class="report-list" aria-label="My reports">
+          {reports.map(({ flag, q, fix }) => (
+            <li key={flag.id} class={fix ? 'fixed' : ''}>
+              <span class={fix ? 'badge fixed' : 'badge'}>{fix ? 'Fixed' : 'Open'}</span>
+              <div>
+                <strong>{q ? q.topic : 'Question no longer in the bank'}</strong>
+                <p>You wrote: {flag.note}</p>
+                {fix && <p class="muted">Fixed {fix.at}: {fix.note}</p>}
+                {q && <button class="linkbtn" onClick={() => onOpen(q.id)}>Open the question</button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
 function LawCard() {
   const { data } = useApp()
@@ -96,6 +130,7 @@ export function Bank() {
         <div><b>{unchecked}</b><span>unchecked</span></div>
       </div>
       <LawCard />
+      <MyReports onOpen={(id) => setOpenId(id)} />
       {d.settings.lastSync && <p class="muted small-print"><Icon name="sync" size={14} /> Last synced {new Date(d.settings.lastSync).toLocaleString()}</p>}
 
       <fieldset class="seg wide">

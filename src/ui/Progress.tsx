@@ -11,6 +11,7 @@ import { streak } from '../personal/streak'
 import { useEffect, useMemo } from 'preact/hooks'
 import { noteTags } from '../notes/marks'
 import { projection, readiness, SUBJECT_FLOOR, type SubjectState } from '../stats/readiness'
+import { coverageProgress, nextCoverage } from '../stats/examCoverage'
 import { calibration, REASON_ADVICE, REASON_LABEL, reasonSummary } from '../stats/calibration'
 import { MISS_REASONS } from '../domain/types'
 
@@ -59,6 +60,22 @@ function HowYouMiss() {
 }
 
 const STATE_LABEL: Record<SubjectState, string> = { no_data: 'No data', early: 'Early estimate', below_floor: 'Below 50%', at_risk: 'At risk', ok: 'On track', strong: 'Strong' }
+
+function ExamCoverage() {
+  const { data, now, go } = useApp()
+  const d = data!
+  const c = nextCoverage(d.events, d.today)
+  if (!c) return null
+  const p = coverageProgress(d.bank, d.events, c.coverage, now())
+  return (
+    <section class="card exam-cov" aria-label={`${c.label} coverage`}>
+      <h3>{c.label} · {c.daysLeft === 0 ? 'today' : `in ${c.daysLeft} day${c.daysLeft === 1 ? '' : 's'}`}</h3>
+      <p>{p.seen} of {p.total} questions seen{p.answered ? <> · {Math.round((p.correct / p.answered) * 100)}% correct lately</> : null}</p>
+      <span class="rr-bar" aria-hidden="true"><i style={{ width: `${p.total ? Math.round((p.seen / p.total) * 100) : 0}%` }} /></span>
+      <button class="btn ghost small" onClick={() => go('plan')}>Edit what it covers</button>
+    </section>
+  )
+}
 
 function Readiness() {
   const { data, now, go, setNotesSubject, store } = useApp()
@@ -271,6 +288,7 @@ export function Progress() {
 
       </div>
       </div>
+      <ExamCoverage />
       <Readiness />
       <section aria-labelledby="cov-h" class="coverage">
       <h3 id="cov-h">Coverage</h3>

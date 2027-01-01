@@ -625,7 +625,7 @@ fieldset { min-width: 0; }
 .rs-no_data .rr-bar i, .rs-early .rr-bar i { background: var(--line); }
 .rr-pct { text-align: right; font-weight: 700; }
 .exam-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 170px 44px; gap: 10px; align-items: end; margin-bottom: 10px; }
-@media (max-width: 520px) { .exam-rows li { grid-template-columns: 1fr 44px; } .exam-rows li .field:nth-child(2) { grid-column: 1; } .exam-rows li .iconbtn { grid-row: 1; grid-column: 2; } }
+@media (max-width: 520px) { .exam-rows li { grid-template-columns: minmax(0, 1fr) 44px; } .exam-rows li .field:nth-child(2) { grid-column: 1; } .exam-rows li .iconbtn { grid-row: 1; grid-column: 2; } }
 .claude-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .claude-tools .icon { margin-right: 4px; vertical-align: -3px; }
 .claude-tools p { width: 100%; margin: 4px 0 0; }
@@ -976,3 +976,36 @@ fieldset { min-width: 0; }
 .grade-hard { background: var(--amber-soft); border-color: var(--amber); }
 .grade-good { background: var(--right-soft); border-color: var(--right); }
 .recall-card > .btn.primary { margin-top: 12px; }
+
+/* Today list */
+.today h2 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.today-times { display: flex; gap: .5rem; flex-wrap: wrap; }
+.today-times .btn { flex: 1; min-width: 0; white-space: nowrap; padding-left: .5rem; padding-right: .5rem; }
+.today-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.today-head h2 { margin: 0; }
+.today-lines { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.today-line { width: 100%; display: flex; align-items: center; gap: .6rem; text-align: left; padding: .7rem .8rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.today-line span { flex: 1; font-weight: 600; }
+.today-line small { color: var(--ink-2); }
+.today-lines li.done .today-line { opacity: .6; cursor: default; }
+.today-lines li.done .today-line span { text-decoration: line-through; }
+
+/* Exam coverage */
+.cov-toggle { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: .25rem; }
+.cov-editor { grid-column: 1 / -1; min-width: 0; box-sizing: border-box; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: .8rem; margin: .2rem 0 .6rem; display: grid; gap: .5rem; }
+.cov-editor .cov-h { margin: .3rem 0 0; font-weight: 700; }
+.cov-editor .chips { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: 0; padding: 0; }
+.cov-editor textarea, .cov-editor input[type=search] { width: 100%; box-sizing: border-box; }
+.cov-editor .chips li { list-style: none; }
+.exam-cov .rr-bar { display: block; margin: .3rem 0 .7rem; }
+
+/* My reports */
+.report-list { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .6rem; }
+.report-list li { display: flex; gap: .6rem; align-items: flex-start; }
+.report-list p { margin: .2rem 0; }
+.badge.fixed { background: var(--right-soft); color: var(--ink); }
+
+/* Find in my notes */
+.notes-link ul { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .6rem; }
+.notes-link li p { margin: .2rem 0 .3rem; }
+.feedback .notes-link, .feedback > .btn.small { margin-top: .6rem; }

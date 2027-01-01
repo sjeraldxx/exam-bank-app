@@ -306,3 +306,12 @@ test('a changed diagram that breaks a lesson is kept out, and the problem is rep
   expect((await store.getCourse()).svgs.get('wall')).toBe(SVG)
   expect((await store.getSettings()).fileProblems!.join('\n')).toMatch(/wall\.svg.*not valid/)
 })
+
+test('pulls fix notes for reports, and a broken fixes file leaves none', async () => {
+  const { store, gh } = await setup({ 'reports/fixes.json': '{"f1":{"note":"Key fixed","at":"2026-12-11"}}' })
+  await sync(store, gh, new Date('2026-12-12T00:00:00Z'))
+  expect(await store.getFixes()).toEqual({ f1: { note: 'Key fixed', at: '2026-12-11' } })
+  const b = await setup({ 'reports/fixes.json': '{oops' })
+  await expect(sync(b.store, b.gh, new Date('2026-12-12T00:00:00Z'))).resolves.toBeTruthy()
+  expect(await b.store.getFixes()).toEqual({})
+})

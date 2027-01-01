@@ -97,7 +97,7 @@ export interface AppCtx {
 export interface CourseNav { lessonId?: string; recall?: string[] }
 export interface RecallSet { title: string; qids: string[] }
 /** A note to open, optionally at a page with a search to highlight. */
-export interface OpenNote { path: string; sha: string; page?: number; query?: string }
+export interface OpenNote { path: string; sha: string; page?: number; query?: string; /** Where the back button returns (a question it was opened from). */ back?: 'quiz' | 'bank' }
 
 export const Ctx = createContext<AppCtx>(null as unknown as AppCtx)
 export const useApp = () => useContext(Ctx)
@@ -240,7 +240,13 @@ export function useAppState(deps: Deps): AppCtx {
     })
     const onOnline = () => void syncNow()
     window.addEventListener('online', onOnline)
-    return () => { if (typeof window !== 'undefined') window.removeEventListener('online', onOnline) }
+    // Coming back to the app (for example the next morning) reloads, so "today" moves to the new day.
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      if (typeof window !== 'undefined') window.removeEventListener('online', onOnline)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [])
 
   const go = useCallback((r: Route) => {
