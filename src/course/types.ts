@@ -8,6 +8,7 @@ export type Step =
   | { type: 'table'; columns: string[]; rows: { cells: string[]; test?: number[] }[] }
   | { type: 'mnemonic'; mnemonic: string; expansion: string[]; tip?: string }
   | { type: 'surgeon'; text: string }
+  | { type: 'clinical'; text: string }
   | { type: 'note'; text: string }
 
 export type RecallItem =
@@ -16,15 +17,20 @@ export type RecallItem =
   | { id: string; type: 'order'; prompt: string; sequence: string[] }
   | { id: string; type: 'cell'; step: number; row: number; col: number; aliases?: string[] }
 
+export type CourseId = 'anatomy' | 'pharmacology' | 'microbiology'
+
 export interface Lesson {
   id: string
+  /** Which guided course the lesson belongs to (anatomy when not given). */
+  course: CourseId
   unit: string
   /** Position of the unit in the course (surgery-first order). */
   unitOrder: number
   /** Position of the lesson within its unit. */
   order: number
   title: string
-  kind: 'anatomy' | 'surgery'
+  /** anatomy / core: the content; surgery / clinical: a memory lesson for the wards. */
+  kind: 'anatomy' | 'surgery' | 'core' | 'clinical'
   minutes: number
   goal: string
   leaveOut: string

@@ -1,3 +1,5 @@
+import { courseInfo, coursesWithLessons, pickCourse } from '../course/courses'
+import { nextCoverage } from '../stats/examCoverage'
 import { useMemo, useState } from 'preact/hooks'
 import { matches } from '../course/answer'
 import { courseOrder, lessonProgress, nextLesson } from '../course/progress'
@@ -30,37 +32,46 @@ function useCourse() {
 /** The Study page card: reviews due, the next lesson, or a note that lessons come with sync. */
 export function CourseCard() {
   const { app, d, progress, lessons } = useCourse()
-  const next = nextLesson(lessons, progress.done)
+  const course = pickCourse(lessons, d.events, nextCoverage(d.events, d.today)?.coverage)
+  const next = nextLesson(lessons.filter((l) => l.course === course), progress.done) ?? nextLesson(lessons, progress.done)
   const text = !lessons.length ? 'Lessons arrive when you sync' : d.recallDue.length ? `${d.recallDue.length} recall review${d.recallDue.length === 1 ? '' : 's'} due` : next ? `Next: ${next.title}` : 'All lessons done'
   return (
-    <button class="shortcut course-card" onClick={() => app.go('course')}>
-      <Icon name="layers" /><strong>Anatomy course</strong><span>{text}</span>
+    <button class="shortcut course-card" onClick={() => { app.setCourseNav({ course: next?.course }); app.go('course') }}>
+      <Icon name="layers" /><strong>Courses</strong><span>{text}</span>
     </button>
   )
 }
 
 export function Course() {
-  const { app, d, progress, lessons } = useCourse()
+  const { app, d, progress, lessons: all } = useCourse()
+  const present = coursesWithLessons(all)
+  const cur = app.courseNav.course && present.some((c) => c.id === app.courseNav.course) ? app.courseNav.course : pickCourse(all, d.events, nextCoverage(d.events, d.today)?.coverage)
+  const lessons = all.filter((l) => l.course === cur)
   const next = nextLesson(lessons, progress.done)
-  const open = (id: string) => { app.setCourseNav({ lessonId: id }); app.go('lesson') }
+  const open = (id: string) => { app.setCourseNav({ lessonId: id, course: cur }); app.go('lesson') }
   const units = [...new Map(lessons.map((l) => [l.unit, lessons.filter((x) => x.unit === l.unit)])).entries()]
   return (
     <section class="course">
       <div class="pagehead">
         <button class="iconbtn" aria-label="Back" onClick={() => app.go('home')}><Icon name="back" /></button>
-        <h2>Anatomy course</h2>
+        <h2>Courses</h2>
       </div>
-      {!lessons.length ? (
+      {present.length > 1 && (
+        <div class="seg course-tabs" role="tablist" aria-label="Courses">
+          {present.map((c) => <button key={c.id} role="tab" aria-selected={c.id === cur} class={c.id === cur ? 'on' : ''} onClick={() => app.setCourseNav({ course: c.id })}>{c.short}</button>)}
+        </div>
+      )}
+      {!all.length ? (
         <div class="empty">
           <p><strong>Lessons arrive when you sync.</strong> They come from your data repo, the same way new questions do.</p>
           <button class="btn primary" onClick={() => app.go('settings')}>Go to sync settings</button>
         </div>
       ) : (
         <>
-          <p class="muted">Anatomy for surgery, in small lessons. {progress.done.size} of {lessons.length} done.</p>
+          <p class="muted">{courseInfo(cur).blurb} {lessons.filter((l) => progress.done.has(l.id)).length} of {lessons.length} done.</p>
           <div class="course-next">
             {d.recallDue.length > 0 && (
-              <button class="btn primary block" onClick={() => { app.setCourseNav({ recall: d.recallDue.slice(0, 30) }); app.go('courserecall') }}>
+              <button class="btn primary block" onClick={() => { app.setCourseNav({ recall: d.recallDue.slice(0, 30), course: cur }); app.go('courserecall') }}>
                 <Icon name="sync" size={18} />Review {Math.min(30, d.recallDue.length)} recall item{d.recallDue.length === 1 ? '' : 's'}
               </button>
             )}
@@ -81,7 +92,7 @@ export function Course() {
                     <li key={l.id}>
                       <button aria-label={`Open ${l.title}`} onClick={() => open(l.id)}>
                         <span class={done ? 'lstate done' : started ? 'lstate started' : 'lstate'}>{done ? <Icon name="check" size={16} /> : null}</span>
-                        <span class="ltext"><strong>{l.title}</strong><small>{l.kind === 'surgery' ? 'Surgery memory · ' : ''}{l.minutes} min · {done ? 'Done' : started ? 'In progress' : 'Not started'}</small></span>
+                        <span class="ltext"><strong>{l.title}</strong><small>{l.kind === 'surgery' ? 'Surgery memory · ' : l.kind === 'clinical' ? 'Clinical memory · ' : ''}{l.minutes} min · {done ? 'Done' : started ? 'In progress' : 'Not started'}</small></span>
                       </button>
                     </li>
                   )
@@ -104,7 +115,7 @@ export function LessonPlayer() {
   const last = step === lesson.steps.length - 1
   const finish = async () => {
     await put({ kind: 'lessondone', lessonId: lesson.id })
-    app.setCourseNav({ recall: lesson.items.map((i) => itemKey(lesson.id, i.id)), lessonId: lesson.id })
+    app.setCourseNav({ recall: lesson.items.map((i) => itemKey(lesson.id, i.id)), lessonId: lesson.id, course: lesson.course })
     app.go('courserecall')
   }
   return (
@@ -212,6 +223,8 @@ function StepView({ lesson, step }: { lesson: Lesson; step: Step }) {
       )
     case 'surgeon':
       return <div class="step surgeon"><p class="surgeon-h"><Icon name="osce" size={18} />Why a surgeon cares</p><p>{step.text}</p></div>
+    case 'clinical':
+      return <div class="step surgeon"><p class="surgeon-h"><Icon name="osce" size={18} />In the clinic</p><p>{step.text}</p></div>
     case 'note':
       return <div class="step"><p>{step.text}</p></div>
   }

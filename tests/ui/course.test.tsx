@@ -10,21 +10,21 @@ const seedCourse = async (store: any) => {
   await store.putCourseFile('course/diagrams/wall.svg', { svg: SVG })
 }
 const openLesson = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /anatomy course/i }))
-  await screen.findByRole('heading', { name: /anatomy course/i })
+  fireEvent.click(await screen.findByRole('button', { name: /^courses/i }))
+  await screen.findByRole('heading', { name: /^courses$/i })
   click(/start: layers of the anterior abdominal wall/i)
   await screen.findByRole('heading', { name: /layers of the anterior abdominal wall/i })
 }
 
 test('the Study card points to the next lesson, or explains that lessons come with sync', async () => {
   await renderApp({ seed: seedCourse })
-  const card = await screen.findByRole('button', { name: /anatomy course/i })
+  const card = await screen.findByRole('button', { name: /^courses/i })
   expect(card.textContent).toMatch(/next: layers of the anterior abdominal wall/i)
 })
 
 test('with no lessons, the course says they arrive when you sync', async () => {
   await renderApp()
-  fireEvent.click(await screen.findByRole('button', { name: /anatomy course/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /^courses/i }))
   expect(await screen.findByText(/lessons arrive when you sync/i)).toBeTruthy()
 })
 
@@ -44,7 +44,7 @@ test('a lesson goes step by step, hides and reveals labels, and resumes where yo
   click(/^next$/i)
   expect(await screen.findAllByRole('button', { name: /tap to reveal/i })).toHaveLength(2)
   click(/leave lesson/i)
-  await screen.findByRole('heading', { name: /anatomy course/i })
+  await screen.findByRole('heading', { name: /^courses$/i })
   fireEvent.click(await screen.findByRole('button', { name: /continue: layers of the anterior abdominal wall/i }))
   expect(await screen.findAllByRole('button', { name: /tap to reveal/i })).toHaveLength(2)
   await waitFor(async () => expect((await store.getEvents()).filter((e) => e.kind === 'lessonstep').at(-1)).toMatchObject({ lessonId: 'wall-layers', step: 2 }))
@@ -88,7 +88,7 @@ test('an order item is answered by tapping the entries in order', async () => {
 
 test('a lesson opens at the step last seen on another device', async () => {
   await renderApp({ seed: seedCourse, events: [{ kind: 'lessonstep', id: 'other-1', at: '2026-12-11T10:00:00.000Z', device: 'ipad', lessonId: 'wall-layers', step: 3 } as any] })
-  fireEvent.click(await screen.findByRole('button', { name: /anatomy course/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /^courses/i }))
   fireEvent.click(await screen.findByRole('button', { name: /continue: layers of the anterior abdominal wall/i }))
   expect(await screen.findByLabelText(/step 4 of 6/i)).toBeTruthy()
   expect(screen.getByText(/hands in pockets/i)).toBeTruthy()
