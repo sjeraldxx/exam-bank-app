@@ -1004,3 +1004,8 @@ fieldset { min-width: 0; }
 .report-list li { display: flex; gap: .6rem; align-items: flex-start; }
 .report-list p { margin: .2rem 0; }
 .badge.fixed { background: var(--right-soft); color: var(--ink); }
+
+/* Find in my notes */
+.notes-link ul { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .6rem; }
+.notes-link li p { margin: .2rem 0 .3rem; }
+.feedback .notes-link, .feedback > .btn.small { margin-top: .6rem; }

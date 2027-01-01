@@ -6,6 +6,7 @@ import { MediaImage } from './MediaImage'
 import { useApp } from './state'
 import { Icon } from './Icon'
 import { ClaudeButtons, LawBadge, MissReasonChips } from './ReviewTools'
+import { NotesLink } from './NotesLink'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
 
@@ -180,6 +181,7 @@ export function Quiz() {
           <LawBadge q={q} />
           {!practice && (draft.chosen !== q.answer || draft.confidence === 'guessed') && <MissReasonChips sessionId={s.id} qid={q.id} />}
           <ClaudeButtons q={q} chosen={draft.chosen} />
+          <NotesLink key={q.id} q={q} />
           <div class="tools">
             <label class="field inline">
               I mixed this up with

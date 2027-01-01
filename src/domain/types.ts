@@ -49,7 +49,7 @@ export type SessionEvent = {
   kind: 'session'; id: string; at: string; device: string; sessionId: string
   status: 'finished' | 'abandoned'; fixed: boolean; size: number
 }
-export type VerifyEvent = { kind: 'verify'; id: string; at: string; device: string; qid: string; verified: boolean }
+export type VerifyEvent = { kind: 'verify'; id: string; at: string; device: string; qid: string; verified: boolean; source?: { path: string; page: number } }
 export type FlagEvent = { kind: 'flag'; id: string; at: string; device: string; qid: string; note: string }
 export type ProfileEvent = { kind: 'profile'; id: string; at: string; device: string; name: string }
 
