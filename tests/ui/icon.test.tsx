@@ -12,7 +12,7 @@ describe('Icon', () => {
     expect(getByRole('img', { name: 'Done' })).toBeTruthy()
   })
   it('draws every icon', () => {
-    expect(ICON_NAMES.length).toBe(34)
+    expect(ICON_NAMES.length).toBe(35)
     for (const n of ICON_NAMES) {
       const { container } = render(<Icon name={n} />)
       expect(container.querySelector('svg')!.innerHTML.length, n).toBeGreaterThan(10)
