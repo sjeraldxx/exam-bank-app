@@ -1,10 +1,12 @@
 const ABBR: [RegExp, string][] = [[/\bn\b/g, 'nerve'], [/\ba\b/g, 'artery'], [/\bv\b/g, 'vein'], [/\bm\b/g, 'muscle'], [/\blig\b/g, 'ligament'], [/\bmm\b/g, 'muscles'], [/\bnn\b/g, 'nerves']]
 
+const GREEK: Record<string, string> = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', κ: 'kappa', μ: 'mu' }
 const ROMAN: Record<string, string> = { i: '1', ii: '2', iii: '3', iv: '4', v: '5' }
 
-/** Lowercase, no punctuation or hyphens, common abbreviations written out ("n." → "nerve"), numbers split from units ("2ml" → "2 ml") and Roman numerals after type, grade, class or stage read as digits. */
+/** Lowercase, no punctuation or hyphens, common abbreviations written out ("n." → "nerve"), numbers split from units ("2ml" → "2 ml") Roman numerals after type, grade, class or stage read as digits, and Greek letters written out ("β1" → "beta 1"). */
 export function normalize(s: string): string {
-  let t = s.toLowerCase().replace(/[-‐–]/g, '').replace(/[^a-z0-9\s]/g, ' ')
+  let t = s.toLowerCase().replace(/[αβγδκμ]/g, (g) => ` ${GREEK[g]} `).replace(/[-‐–]/g, '').replace(/[^a-z0-9\s]/g, ' ')
+  t = t.replace(/\b(alpha|beta|gamma|delta|kappa|mu)(\d)/g, '$1 $2')
   t = t.replace(/(\d)([a-z])/g, '$1 $2')
   t = t.replace(/\b(type|grade|class|stage) (iv|iii|ii|i|v)\b/g, (_, w: string, r: string) => `${w} ${ROMAN[r]}`)
   t = t.replace(/\s+/g, ' ').trim()

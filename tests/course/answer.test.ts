@@ -57,3 +57,14 @@ it('separates a number from the unit typed straight after it', () => {
   expect(matches('0.5ml/kg/hr', '0.5 ml/kg/hr', [])).toBe(true)
   expect(matches('3ml/kg/%', '2 mL/kg/%', [])).toBe(false)
 })
+
+it('reads Greek letters as words, so alpha and beta receptors never swap', () => {
+  expect(normalize('β1')).toBe('beta 1')
+  expect(normalize('beta1')).toBe('beta 1')
+  expect(matches('beta-1', 'β1', [])).toBe(true)
+  expect(matches('α1', 'β1', [])).toBe(false)
+  expect(matches('1', 'β1', [])).toBe(false)
+  expect(matches('β1 and β2', 'β1 and β2', [])).toBe(true)
+  expect(matches('α1 and α2', 'β1 and β2', [])).toBe(false)
+  expect(matches('alpha 1', 'α1', [])).toBe(true)
+})
