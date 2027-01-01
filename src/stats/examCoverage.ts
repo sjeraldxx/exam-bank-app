@@ -1,4 +1,5 @@
-import type { Question, SubjectCode } from '../domain/types'
+import type { Event, ExamDate, Question, SubjectCode } from '../domain/types'
+import { examDates, nextExam } from './plan'
 
 /** What an exam covers: whole board subjects and/or bank topics. Empty = the whole bank. */
 export interface Coverage { subjects: SubjectCode[]; topics: string[] }
@@ -17,8 +18,8 @@ export function coverageBank(bank: Question[], c?: Coverage): Question[] {
   return out.length ? out : bank
 }
 
-const STOP = new Set(['and', 'the', 'with', 'from', 'into', 'their', 'that', 'this', 'including', 'other', 'part', 'parts', 'basic', 'introduction', 'overview', 'general', 'principles'])
-const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w)).map(stem))
+const STOP = new Set(['of', 'in', 'on', 'to', 'an', 'at', 'by', 'as', 'or', 'is', 'its', 'for', 'and', 'the', 'with', 'from', 'into', 'their', 'that', 'this', 'including', 'other', 'part', 'parts', 'basic', 'introduction', 'overview', 'general', 'principles'])
+const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 2 && !STOP.has(w)).map(stem))
 /** Plural and simple endings off, so "nerves" meets "nerve". */
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '')
 
@@ -38,4 +39,23 @@ export function matchSyllabus(text: string, topics: string[]): { line: string; m
     }).map(({ t }) => t)
     return { line, matches }
   })
+}
+
+/** The next exam that has a coverage set, if the next exam has one. */
+export function nextCoverage(events: Event[], today: string): (ExamDate & { daysLeft: number; coverage: Coverage }) | null {
+  const e = nextExam(examDates(events), today)
+  return e && hasCoverage(e.coverage) ? (e as ExamDate & { daysLeft: number; coverage: Coverage }) : null
+}
+
+/** How far into a coverage: questions in it, how many seen, and accuracy over the last 90 days. */
+export function coverageProgress(bank: Question[], events: Event[], c: Coverage, now: Date): { total: number; seen: number; answered: number; correct: number } {
+  const ids = new Set(bank.filter((q) => inCoverage(q, c)).map((q) => q.id))
+  const seen = new Set<string>()
+  let answered = 0, correct = 0
+  const from = now.getTime() - 90 * 86400000
+  for (const e of events) if (e.kind === 'attempt' && ids.has(e.qid)) {
+    seen.add(e.qid)
+    if (Date.parse(e.at) >= from) { answered++; if (e.correct) correct++ }
+  }
+  return { total: ids.size, seen: seen.size, answered, correct }
 }

@@ -35,6 +35,13 @@ describe('matchSyllabus', () => {
       { line: 'Embryology of the face', matches: [] },
     ])
   })
+  it('does not match on one shared word when the topic has a short distinguishing word', () => {
+    const t = ['TCA cycle', 'Cardiac cycle', 'GI physiology', 'Renal']
+    expect(matchSyllabus('Cardiac cycle\nRenal physiology', t)).toEqual([
+      { line: 'Cardiac cycle', matches: ['Cardiac cycle'] },
+      { line: 'Renal physiology', matches: ['Renal'] },
+    ])
+  })
   it('ignores short and common words', () => {
     expect(matchSyllabus('Nerves of the upper limb', topics)[0].matches).toEqual(['Upper limb nerves'])
   })

@@ -1,9 +1,10 @@
 import { BLOOM_LOWER } from '../domain/config'
 import { LETTERS, type Letter, type Question, type SubjectCode } from '../domain/types'
 import type { CardState } from '../srs/scheduler'
+import { inCoverage, type Coverage } from '../stats/examCoverage'
 
 export type Scope =
-  | { kind: 'due' } | { kind: 'weak' } | { kind: 'random' } | { kind: 'unverified' } | { kind: 'overconfident' }
+  | { kind: 'due' } | { kind: 'coverage'; coverage: Coverage } | { kind: 'weak' } | { kind: 'random' } | { kind: 'unverified' } | { kind: 'overconfident' }
   | { kind: 'filter'; subjects?: SubjectCode[]; courses?: string[]; topics?: string[]; bloom?: 'lower' | 'higher'; qtypes?: ('image' | 'case')[] }
 
 export interface SelectCtx {
@@ -34,6 +35,7 @@ function inScope(q: Question, scope: Scope, ctx: SelectCtx): boolean {
       const s = ctx.schedule.get(q.id)
       return !!s && s.due.getTime() <= ctx.now.getTime()
     }
+    case 'coverage': return inCoverage(q, scope.coverage)
     case 'weak': return ctx.weakTopics.has(q.topic)
     case 'unverified': return !q.verified
     case 'overconfident': return !!ctx.overconfident?.has(q.id)

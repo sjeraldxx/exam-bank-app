@@ -5,6 +5,7 @@ import { startSession } from '../session/engine'
 import { selectQuestions } from '../session/select'
 import { dayPlan, pickNew } from '../stats/plan'
 import { readiness } from '../stats/readiness'
+import { coverageBank, nextCoverage } from '../stats/examCoverage'
 import { buildToday, lineDone, todayCounts, TODAY_MINUTES, type TodayCounts, type TodayLine, type TodayMinutes } from '../today/build'
 import { Icon } from './Icon'
 import { useApp, type AppCtx } from './state'
@@ -25,10 +26,10 @@ function save(s: Stored | null) {
   try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY) } catch { /* storage unavailable: the list lasts this visit */ }
 }
 
-/** The questions new questions are drawn from; narrowed to the next exam's coverage once that exists. */
+/** The questions new questions are drawn from: the next exam's coverage, or the whole bank. */
 export function newPool(app: AppCtx): Question[] {
   const d = app.data!
-  return d.bank.filter((q) => !q.case && q.media.every((m) => d.media.has(m)))
+  return coverageBank(d.bank, nextCoverage(d.events, d.today)?.coverage).filter((q) => !q.case && q.media.every((m) => d.media.has(m)))
 }
 
 function newLeft(app: AppCtx, counts: TodayCounts): number {

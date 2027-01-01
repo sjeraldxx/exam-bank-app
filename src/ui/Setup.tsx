@@ -4,9 +4,11 @@ import type { SubjectCode } from '../domain/types'
 import { abandon, finish, startSession } from '../session/engine'
 import { selectQuestions, type Scope } from '../session/select'
 import { useApp } from './state'
+import { nextCoverage } from '../stats/examCoverage'
 import { Icon } from './Icon'
 
-type ScopeKind = 'due' | 'weak' | 'random' | 'unverified' | 'overconfident' | 'filter'
+type ScopeKind = 'coverage' | 'due' | 'weak' | 'random' | 'unverified' | 'overconfident' | 'filter'
+const COVERAGE_SCOPE: [ScopeKind, string, string, string] = ['coverage', "This exam's coverage", 'Exam', 'Only topics your next exam covers']
 const SCOPES: [ScopeKind, string, string, string][] = [
   ['random', 'Random', 'Random', 'Anything from the whole bank, unseen questions first'],
   ['due', 'Due reviews', 'Due', 'Questions the schedule says to see again now'],
@@ -25,6 +27,8 @@ const EMPTY: Partial<Record<ScopeKind, string>> = {
 export function Setup() {
   const { data, setupPreset, setSession, go, rand, now, session, record } = useApp()
   const d = data!
+  const cov = nextCoverage(d.events, d.today)
+  const scopes = cov ? [COVERAGE_SCOPE, ...SCOPES] : SCOPES
   const [kind, setKind] = useState<ScopeKind>(setupPreset?.kind ?? 'random')
   const [subjects, setSubjects] = useState<SubjectCode[]>([])
   const [courses, setCourses] = useState<string[]>([])
@@ -39,9 +43,9 @@ export function Setup() {
   const allCourses = [...new Set(d.bank.map((q) => q.course).filter(Boolean))].sort()
   const visibleTopics = [...new Set(d.bank.filter((q) => !subjects.length || subjects.includes(q.subject)).map((q) => q.topic))].sort()
 
-  const scope: Scope = kind === 'filter'
+  const scope: Scope = kind === 'coverage' && cov ? { kind, coverage: cov.coverage } : kind === 'filter'
     ? { kind, subjects, courses, topics: topics.filter((t) => visibleTopics.includes(t)), bloom: bloom === 'any' ? undefined : bloom, qtypes }
-    : { kind }
+    : { kind: kind === 'coverage' ? 'random' : kind }
   const ctx = { schedule: d.schedule, weakTopics: d.weakTopics, overconfident: new Set(d.overconfident), now: now(), rand: () => 0.5, hasMedia: (p: string) => d.media.has(p), caseMedia: (id: string) => d.cases.get(id)?.media ?? [] }
   const poolSize = useMemo(() => selectQuestions(d.bank, scope, Number.MAX_SAFE_INTEGER, ctx).length, [JSON.stringify(scope), d])
   const size = Math.min(count, poolSize)
@@ -60,7 +64,7 @@ export function Setup() {
     go('quiz')
   }
 
-  const hint = SCOPES.find(([k]) => k === kind)![3]
+  const hint = (scopes.find(([k]) => k === kind) ?? SCOPES[0])[3]
   const step = (by: number) => setCount(Math.min(500, Math.max(5, Math.round((count + by) / 5) * 5)))
 
   return (
@@ -73,7 +77,7 @@ export function Setup() {
       <fieldset class="seg wide">
         <legend>What to study</legend>
         <div class="seg-track">
-        {SCOPES.map(([k, label, short]) => (
+        {scopes.map(([k, label, short]) => (
           <label key={k} class={kind === k ? 'on' : ''}>
             <input type="radio" name="scope" checked={kind === k} onChange={() => setKind(k)} aria-label={label} />
             {short}
