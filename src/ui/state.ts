@@ -23,7 +23,7 @@ export interface Deps {
   initialRoute?: Route
 }
 
-export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note'
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note' | 'calendar'
 
 export interface Data {
   bank: Question[]

@@ -21,6 +21,7 @@ import { SUBJECT_CODES } from '../domain/config'
 import { startPlanRound } from './planSession'
 import { daysText } from './Plan'
 import { useMedia } from './useMedia'
+import { TodayPlan } from './Calendar'
 
 export function goalText(goal?: Goal): string {
   if (!goal) return 'No goal set'
@@ -272,6 +273,7 @@ export function Home() {
           {session && <p class="muted small-note">You have a paused session.</p>}
         </section>
       )}
+      <TodayPlan />
       {!sideBySide && <Countdown />}
       {!c && session && (
         <section class="resume">

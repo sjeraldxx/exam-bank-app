@@ -17,11 +17,13 @@ import { Recall } from './ui/Recall'
 import { Listen } from './ui/Listen'
 import { Notes } from './ui/Notes'
 import { NoteReader } from './ui/NoteReader'
+import { Calendar } from './ui/Calendar'
 import { RAIL_QUERY, useMedia } from './ui/useMedia'
 import { useEffect, useState } from 'preact/hooks'
 
 const TABS: { route: Route; label: string; icon: IconName }[] = [
   { route: 'home', label: 'Study', icon: 'study' },
+  { route: 'calendar', label: 'Calendar', icon: 'calendar' },
   { route: 'progress', label: 'Progress', icon: 'progress' },
   { route: 'notes', label: 'Notes', icon: 'notes' },
   { route: 'bank', label: 'Bank', icon: 'bank' },
@@ -74,6 +76,7 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'listen' && <Listen />}
               {route === 'notes' && <Notes />}
               {route === 'note' && <NoteReader />}
+              {route === 'calendar' && <Calendar />}
             </>
           )}
         </main>

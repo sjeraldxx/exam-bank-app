@@ -1,0 +1,350 @@
+import { useMemo, useState } from 'preact/hooks'
+import { addDays, parseLocalDate, SUBJECTS } from '../domain/config'
+import type { Event, SubjectCode } from '../domain/types'
+import { newId } from '../events/log'
+import {
+  dayPlan, dayProgress, examPeriodStart, nowAndNext, planStreak, plannerState, statusOf, termWeek, trackable, weekDates, weekStart,
+  type Day, type PlannerState, type Status,
+} from '../planner/engine'
+import { CATEGORY_LABEL, clock, DAY_TYPE_HELP, DAY_TYPE_LABEL, fromMin, STUDY, toMin, type DayBlock, type DayType } from '../planner/types'
+import { Icon } from './Icon'
+import { useApp } from './state'
+
+export type CalView = 'day' | 'week' | 'month'
+/** A date and view to open the calendar on next, set by links from other screens; otherwise it opens on today. */
+let pending: { date: string; view: CalView } | null = null
+export function openCalendarOn(date: string, view: CalView = 'day') { pending = { date, view } }
+
+const DAY_TYPES: DayType[] = ['regular', 'normal', 'exam', 'rest']
+const SKIP_REASONS = ['Too tired', 'Ran out of time', 'Class ran late', 'Something came up', 'Not needed']
+const STATUS_LABEL: Record<Status, string> = { done: 'Done', partial: 'Partly', skipped: 'Skipped' }
+
+const dateLong = (date: string) => parseLocalDate(date).toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric' })
+const dateShort = (date: string) => parseLocalDate(date).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })
+const monthTitle = (date: string) => parseLocalDate(date).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })
+export const hours = (mins: number) => {
+  const h = Math.floor(mins / 60)
+  const m = Math.round(mins % 60)
+  return h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`
+}
+export const range = (b: DayBlock) => `${clock(b.start)} – ${clock(b.end)}`
+const subjectName = (s?: SubjectCode) => (s ? SUBJECTS[s]?.name ?? s : undefined)
+
+export function termLine(s: PlannerState, date: string): string {
+  const t = s.template
+  const wk = termWeek(t, date)
+  if (wk === 0) return `${t.termName} starts ${dateShort(t.termStart)}`
+  if (wk <= t.termWeeks) return `${t.termName} · week ${wk} of ${t.termWeeks}`
+  if (date < addDays(examPeriodStart(t), 14)) return `${t.termName} · exam period`
+  return `${t.termName} finished`
+}
+
+/** A timestamp no earlier than now and strictly after every planner event already recorded. */
+export function laterThan(events: Event[], now: Date): string {
+  let max = ''
+  for (const e of events) if ((e.kind === 'daytype' || e.kind === 'blockedit' || e.kind === 'blockstatus' || e.kind === 'calitem' || e.kind === 'template') && e.at > max) max = e.at
+  const t = max ? Math.max(now.getTime(), new Date(max).getTime() + 1) : now.getTime()
+  return new Date(t).toISOString()
+}
+
+/** Shared writes for the calendar. */
+function usePlanner() {
+  const { data, record, now } = useApp()
+  const d = data!
+  const s = useMemo(() => plannerState(d.events), [d.events])
+  // Later changes must win even when two land in the same millisecond, so each one is stamped after the last.
+  const base = () => ({ id: newId(), at: laterThan(d.events, now()), device: d.settings.device })
+  const put = (e: Record<string, unknown>) => record([{ ...base(), ...e } as Event])
+  return {
+    s,
+    today: d.today,
+    nowMin: () => { const t = now(); return t.getHours() * 60 + t.getMinutes() },
+    setDayType: (date: string, dayType: DayType) => put({ kind: 'daytype', date, dayType }),
+    setStatus: (date: string, ref: string, status: Status | null, reason?: string) => put({ kind: 'blockstatus', date, ref, status, ...(reason ? { reason } : {}) }),
+    edit: (date: string, ref: string, action: 'skip' | 'time' | 'restore', start?: string, end?: string) =>
+      put({ kind: 'blockedit', date, ref, action, ...(start ? { start, end } : {}) }),
+  }
+}
+
+export function Calendar() {
+  const p = usePlanner()
+  const [start] = useState(() => { const x = pending; pending = null; return x })
+  const [date, setDate] = useState(start?.date ?? p.today)
+  const [view, setView] = useState<CalView>(start?.view ?? 'day')
+  const step = view === 'day' ? 1 : view === 'week' ? 7 : 0
+  const move = (dir: 1 | -1) => {
+    if (step) { setDate(addDays(date, dir * step)); return }
+    const x = parseLocalDate(date)
+    const m = new Date(x.getFullYear(), x.getMonth() + dir, 1)
+    setDate(`${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-01`)
+  }
+  const title = view === 'day' ? dateLong(date) : view === 'week' ? `Week of ${dateShort(weekStart(date))}` : monthTitle(date)
+  const open = (d: string) => { setDate(d); setView('day') }
+  return (
+    <section class="calendar">
+      <div class="cal-head">
+        <div>
+          <h2>Calendar</h2>
+          <p class="muted cal-term">{termLine(p.s, date)}</p>
+        </div>
+        <div class="seg cal-views" role="radiogroup" aria-label="View">
+          {(['day', 'week', 'month'] as CalView[]).map((v) => (
+            <label key={v} class={view === v ? 'on' : ''}>
+              <input type="radio" name="calview" checked={view === v} onChange={() => setView(v)} />
+              {v[0].toUpperCase() + v.slice(1)}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div class="cal-nav">
+        <button class="iconbtn" aria-label={`Previous ${view}`} onClick={() => move(-1)}><Icon name="back" /></button>
+        <h3 aria-live="polite">{title}</h3>
+        <button class="iconbtn" aria-label={`Next ${view}`} onClick={() => move(1)}><Icon name="chevron" /></button>
+        {date !== p.today && <button class="btn ghost small" onClick={() => setDate(p.today)}>Today</button>}
+      </div>
+      {view === 'day' && <DayView p={p} date={date} />}
+      {view === 'week' && <WeekView s={p.s} date={date} today={p.today} onOpen={open} />}
+      {view === 'month' && <MonthView s={p.s} date={date} today={p.today} onOpen={open} />}
+    </section>
+  )
+}
+
+type P = ReturnType<typeof usePlanner>
+
+function DayView({ p, date }: { p: P; date: string }) {
+  const day = dayPlan(p.s, date)
+  const prog = dayProgress(p.s, day)
+  const [openRef, setOpenRef] = useState<string | null>(null)
+  const isToday = date === p.today
+  const nowMin = isToday ? p.nowMin() : -1
+  const { now } = isToday ? nowAndNext(day, nowMin) : { now: null }
+  return (
+    <>
+      <div class="card cal-daytype">
+        <div class="seg" role="radiogroup" aria-label="Kind of day">
+          {DAY_TYPES.map((t) => (
+            <label key={t} class={day.dayType === t ? 'on' : ''}>
+              <input type="radio" name={`daytype-${date}`} checked={day.dayType === t} onChange={() => void p.setDayType(date, t)} />
+              {DAY_TYPE_LABEL[t]}
+            </label>
+          ))}
+        </div>
+        <p class="muted small-note">{DAY_TYPE_HELP[day.dayType]}</p>
+      </div>
+
+      {prog.tracked > 0 && (
+        <div class="cal-summary" aria-label="Progress for this day">
+          <div class="bar"><span style={{ width: `${Math.round(prog.percent * 100)}%` }} /></div>
+          <p>
+            <strong>{prog.done} of {prog.tracked} done</strong>
+            {prog.partial ? ` · ${prog.partial} partly` : ''}{prog.skipped ? ` · ${prog.skipped} skipped` : ''}
+            {prog.studyPlanned ? ` · ${hours(prog.studyDone)} of ${hours(prog.studyPlanned)} study` : ''}
+          </p>
+        </div>
+      )}
+
+      <ol class="timeline" aria-label={`Schedule for ${dateLong(date)}`}>
+        {day.blocks.map((b) => (
+          <BlockRow key={b.ref} p={p} date={date} b={b} now={now?.ref === b.ref} past={isToday ? b.end <= nowMin : date < p.today} open={openRef === b.ref} onToggle={() => setOpenRef(openRef === b.ref ? null : b.ref)} />
+        ))}
+      </ol>
+      {!day.blocks.length && <p class="empty">Nothing planned for this day.</p>}
+
+      {day.skipped.length > 0 && (
+        <div class="card cal-skipped">
+          <h3>Taken off this day</h3>
+          <ul>
+            {day.skipped.map((b) => (
+              <li key={b.ref}>
+                <span><strong>{b.title}</strong> <span class="muted">{range(b)}</span></span>
+                <button class="btn ghost small" onClick={() => void p.edit(date, b.ref, 'restore')}>Bring back</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  )
+}
+
+function BlockRow({ p, date, b, now, past, open, onToggle }: { p: P; date: string; b: DayBlock; now: boolean; past: boolean; open: boolean; onToggle: () => void }) {
+  const app = useApp()
+  const st = statusOf(p.s, date, b.ref)
+  const reason = p.s.statuses.get(`${date}|${b.ref}`)?.reason
+  const track = trackable(b)
+  const [start, setStart] = useState(fromMin(b.start))
+  const [end, setEnd] = useState(fromMin(b.end % 1440))
+  const [askReason, setAskReason] = useState(false)
+  const cls = ['block', `cat-${b.category}`, now ? 'now' : '', past ? 'past' : '', st ? `st-${st}` : ''].filter(Boolean).join(' ')
+  const mark = (s: Status) => {
+    if (st === s) { void p.setStatus(date, b.ref, null); return }
+    if (s === 'skipped') { setAskReason(true); return }
+    void p.setStatus(date, b.ref, s)
+  }
+  const validTime = /^\d\d:\d\d$/.test(start) && /^\d\d:\d\d$/.test(end) && (toMin(end) > toMin(start) || end === '00:00')
+  const study = STUDY.includes(b.category)
+  return (
+    <li class={cls}>
+      <div class="block-main">
+        <button class="block-open" aria-expanded={open} onClick={onToggle}>
+          <span class="block-time">{clock(b.start)}<small>{clock(b.end)}</small></span>
+          <span class="block-text">
+            <strong>{b.title}</strong>
+            <span class="block-meta">
+              {now && <span class="now-tag">Now</span>}
+              {CATEGORY_LABEL[b.category]}{b.edited ? ' · changed today' : ''}{st ? ` · ${STATUS_LABEL[st]}${reason ? `: ${reason}` : ''}` : ''}
+            </span>
+            {b.note && <span class="block-note">{b.note}</span>}
+          </span>
+        </button>
+        {track && (
+          <div class="marks" role="group" aria-label={`Mark ${b.title}`}>
+            <button class={st === 'done' ? 'pmark on done' : 'pmark'} aria-pressed={st === 'done'} aria-label="Done" title="Done" onClick={() => mark('done')}><Icon name="check" size={18} /></button>
+            <button class={st === 'partial' ? 'pmark on partial' : 'pmark'} aria-pressed={st === 'partial'} aria-label="Partly done" title="Partly done" onClick={() => mark('partial')}>½</button>
+            <button class={st === 'skipped' ? 'pmark on skipped' : 'pmark'} aria-pressed={st === 'skipped'} aria-label="Skipped" title="Skipped" onClick={() => mark('skipped')}><Icon name="close" size={16} /></button>
+          </div>
+        )}
+      </div>
+      {askReason && (
+        <div class="block-more" role="group" aria-label="Why was it skipped?">
+          <p class="small-note">Why? (optional, it helps you plan better)</p>
+          <div class="chips">
+            {SKIP_REASONS.map((r) => <button key={r} class="chip" onClick={() => { setAskReason(false); void p.setStatus(date, b.ref, 'skipped', r) }}>{r}</button>)}
+            <button class="chip" onClick={() => { setAskReason(false); void p.setStatus(date, b.ref, 'skipped') }}>Skip the reason</button>
+          </div>
+        </div>
+      )}
+      {open && (
+        <div class="block-more">
+          {b.course && <p class="small-note">{b.course}</p>}
+          {study && b.subject && (
+            <div class="row tight">
+              <button class="btn ghost small" onClick={() => { app.setSetupPreset({ kind: 'filter', subjects: [b.subject!] }); app.go('setup') }}>Practice {subjectName(b.subject)} questions</button>
+              <button class="btn ghost small" onClick={() => { app.setNotesSubject(b.subject!); app.go('notes') }}>{subjectName(b.subject)} notes</button>
+            </div>
+          )}
+          {b.source === 'template' && (
+            <>
+              <p class="small-note">Change it for {dateShort(date)} only. Your weekly schedule stays the same.</p>
+              <div class="time-edit">
+                <label class="field">Start<input type="time" value={start} onInput={(e) => setStart((e.target as HTMLInputElement).value)} /></label>
+                <label class="field">End<input type="time" value={end} onInput={(e) => setEnd((e.target as HTMLInputElement).value)} /></label>
+              </div>
+              <div class="row tight">
+                <button class="btn primary small" disabled={!validTime} onClick={() => void p.edit(date, b.ref, 'time', start, end === '00:00' ? '24:00' : end)}>Save time</button>
+                <button class="btn ghost small" onClick={() => void p.edit(date, b.ref, 'skip')}>Take off this day</button>
+                {b.edited && <button class="btn ghost small" onClick={() => void p.edit(date, b.ref, 'restore')}>Back to usual time</button>}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** Blocks shown in the compact week and month views. */
+const headline = (b: DayBlock) => b.category === 'class' || b.source === 'item' || b.category === 'mock' || b.category === 'leisure' || b.category === 'chore'
+
+function WeekView({ s, date, today, onOpen }: { s: PlannerState; date: string; today: string; onOpen: (d: string) => void }) {
+  const days = weekDates(weekStart(date)).map((d) => dayPlan(s, d))
+  const totals = days.reduce((a, d) => { const p = dayProgress(s, d); return { planned: a.planned + p.studyPlanned, done: a.done + p.studyDone } }, { planned: 0, done: 0 })
+  return (
+    <>
+      <p class="muted cal-week-sum">{hours(totals.planned)} of study planned this week{totals.done ? ` · ${hours(totals.done)} done` : ''}</p>
+      <ol class="week-grid">
+        {days.map((d) => <WeekDay key={d.date} s={s} day={d} today={today} onOpen={onOpen} />)}
+      </ol>
+    </>
+  )
+}
+
+function WeekDay({ s, day, today, onOpen }: { s: PlannerState; day: Day; today: string; onOpen: (d: string) => void }) {
+  const prog = dayProgress(s, day)
+  const study = day.blocks.filter((b) => STUDY.includes(b.category)).reduce((a, b) => a + b.end - b.start, 0)
+  const past = day.date < today
+  return (
+    <li class={['wday', day.date === today ? 'is-today' : '', `dt-${day.dayType}`].join(' ')}>
+      <button onClick={() => onOpen(day.date)} aria-label={`${dateLong(day.date)}, ${DAY_TYPE_LABEL[day.dayType]}. Open day`}>
+        <span class="wday-head">
+          <strong>{parseLocalDate(day.date).toLocaleDateString('en-PH', { weekday: 'short' })}</strong>
+          <span>{parseLocalDate(day.date).getDate()}</span>
+          {day.dayType !== 'regular' && <span class="dt-tag">{DAY_TYPE_LABEL[day.dayType]}</span>}
+        </span>
+        <ul class="wday-blocks">
+          {day.blocks.filter(headline).map((b) => (
+            <li key={b.ref} class={`cat-${b.category}`}><span>{clock(b.start)}</span> {b.title}</li>
+          ))}
+        </ul>
+        <span class="wday-foot">
+          {hours(study)} study{(past || day.date === today) && prog.tracked ? ` · ${Math.round(prog.percent * 100)}% done` : ''}
+        </span>
+      </button>
+    </li>
+  )
+}
+
+function MonthView({ s, date, today, onOpen }: { s: PlannerState; date: string; today: string; onOpen: (d: string) => void }) {
+  const first = `${date.slice(0, 7)}-01`
+  const start = weekStart(first)
+  const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
+  const rows = cells.slice(35).every((c) => c.slice(0, 7) !== date.slice(0, 7)) ? cells.slice(0, 35) : cells
+  const t = s.template
+  const examStart = examPeriodStart(t)
+  const streak = planStreak(s, today)
+  return (
+    <>
+      <div class="month" role="grid" aria-label={monthTitle(date)}>
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => <span key={w} class="mhead" role="columnheader">{w}</span>)}
+        {rows.map((c) => {
+          const day = dayPlan(s, c)
+          const prog = dayProgress(s, day)
+          const wk = termWeek(t, c)
+          const inTerm = wk >= 1 && wk <= t.termWeeks
+          const exams = c >= examStart && c < addDays(examStart, 14)
+          const shown = c <= today && prog.tracked > 0 && (prog.done + prog.partial + prog.skipped) > 0
+          const cls = ['mcell', c.slice(0, 7) !== date.slice(0, 7) ? 'other' : '', c === today ? 'is-today' : '', inTerm ? 'term' : '', exams ? 'exams' : '', `dt-${day.dayType}`].filter(Boolean).join(' ')
+          return (
+            <button key={c} role="gridcell" class={cls} onClick={() => onOpen(c)} aria-label={`${dateLong(c)}${day.dayType !== 'regular' ? `, ${DAY_TYPE_LABEL[day.dayType]}` : ''}${shown ? `, ${Math.round(prog.percent * 100)}% done` : ''}`}>
+              <span class="mnum">{parseLocalDate(c).getDate()}</span>
+              {day.dayType !== 'regular' && <span class="mtype">{DAY_TYPE_LABEL[day.dayType].split(' ')[0]}</span>}
+              {shown && <span class="mbar"><span style={{ width: `${Math.round(prog.percent * 100)}%` }} /></span>}
+            </button>
+          )
+        })}
+      </div>
+      <div class="legend month-legend">
+        <span><i class="sw term" />{t.termName} (weeks 1–{t.termWeeks})</span>
+        <span><i class="sw exams" />Exam period (about {dateShort(examStart)})</span>
+        <span><i class="sw done" />Share of the plan done</span>
+      </div>
+      {streak > 0 && <p class="muted">{streak}-day streak of following at least 70% of your plan.</p>}
+    </>
+  )
+}
+
+/** Today's schedule at a glance, for the Study page. */
+export function TodayPlan() {
+  const app = useApp()
+  const d = app.data!
+  const s = useMemo(() => plannerState(d.events), [d.events])
+  const day = dayPlan(s, d.today)
+  const t = app.now()
+  const mins = t.getHours() * 60 + t.getMinutes()
+  const { now, next } = nowAndNext(day, mins)
+  const prog = dayProgress(s, day)
+  const openDay = () => { openCalendarOn(d.today); app.go('calendar') }
+  return (
+    <section class="card today-plan" aria-labelledby="today-plan-h">
+      <div class="today-plan-head">
+        <h3 id="today-plan-h">Today's schedule</h3>
+        <span class="muted">{DAY_TYPE_LABEL[day.dayType]}</span>
+      </div>
+      {now && <p class="tp-now"><span class="now-tag">Now</span> <strong>{now.title}</strong> <span class="muted">until {clock(now.end)}</span></p>}
+      {next && <p class="tp-next"><span class="muted">Next</span> <strong>{next.title}</strong> <span class="muted">at {clock(next.start)}</span></p>}
+      {!now && !next && <p class="muted">Nothing else planned today.</p>}
+      {prog.tracked > 0 && <p class="muted small-note">{prog.done} of {prog.tracked} done today{prog.studyPlanned ? ` · ${hours(prog.studyDone)} of ${hours(prog.studyPlanned)} study` : ''}</p>}
+      <button class="btn ghost small" onClick={openDay}><Icon name="calendar" size={18} />Open today's plan</button>
+    </section>
+  )
+}
