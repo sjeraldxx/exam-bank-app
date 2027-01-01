@@ -24,8 +24,11 @@ export function recallSchedule(events: Event[]): Map<string, CardState> {
 
 /** Recall items due now, from finished lessons that are still in the course, oldest due first. */
 export function dueRecall(schedule: Map<string, CardState>, now: Date, lessons: Lesson[], done: Set<string>): string[] {
-  const live = new Set(lessons.filter((l) => done.has(l.id)).flatMap((l) => l.items.map((i) => itemKey(l.id, i.id))))
-  return [...schedule].filter(([k, s]) => live.has(k) && s.due <= now).sort((x, y) => x[1].due.getTime() - y[1].due.getTime()).map(([k]) => k)
+  const live = lessons.filter((l) => done.has(l.id)).flatMap((l) => l.items.map((i) => itemKey(l.id, i.id)))
+  const liveSet = new Set(live)
+  const graded = [...schedule].filter(([k, s]) => liveSet.has(k) && s.due <= now).sort((x, y) => x[1].due.getTime() - y[1].due.getTime()).map(([k]) => k)
+  // Items of finished lessons you never graded (stopped early, or added later) are due too, after the graded ones.
+  return [...graded, ...live.filter((k) => !schedule.has(k))]
 }
 
 /** The last step seen in each lesson, and the lessons finished. */

@@ -81,7 +81,7 @@ test.skipIf(!DIR)('known tricky questions reveal the right item (or not the wron
 })
 
 test.skipIf(!DIR)('every course lesson parses, matches its diagrams, and is verified with sources', async () => {
-  const { checkDiagram, parseLesson } = await import('../../src/course/parse')
+  const { checkLesson, parseLesson } = await import('../../src/course/parse')
   const { sanitizeSvg } = await import('../../src/course/svg')
   const problems: string[] = []
   const svgs = new Map(files('course/diagrams', '.svg').map((f) => [f.split('/').pop()!.replace(/\.svg$/, ''), readFileSync(f, 'utf-8')]))
@@ -99,11 +99,7 @@ test.skipIf(!DIR)('every course lesson parses, matches its diagrams, and is veri
     ids.add(l.id)
     if (!l.verified) problems.push(`${at}: not verified`)
     if (!l.sources.length) problems.push(`${at}: no sources`)
-    for (const d of l.diagrams) {
-      const svg = svgs.get(d.id)
-      if (!svg) problems.push(`${at}: diagram ${d.id}.svg is missing`)
-      else checkDiagram(d, svg).forEach((p) => problems.push(`${at}: ${p}`))
-    }
+    checkLesson(l, svgs).forEach((p) => problems.push(`${at}: ${p}`))
   }
   expect(problems).toEqual([])
 })

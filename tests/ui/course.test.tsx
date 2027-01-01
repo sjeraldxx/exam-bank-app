@@ -85,3 +85,11 @@ test('an order item is answered by tapping the entries in order', async () => {
   for (const name of ['Skin', 'External oblique', 'Internal oblique']) click(new RegExp(`^${name}$`))
   expect(await screen.findByText(/right order/i)).toBeTruthy()
 })
+
+test('a lesson opens at the step last seen on another device', async () => {
+  await renderApp({ seed: seedCourse, events: [{ kind: 'lessonstep', id: 'other-1', at: '2026-12-11T10:00:00.000Z', device: 'ipad', lessonId: 'wall-layers', step: 3 } as any] })
+  fireEvent.click(await screen.findByRole('button', { name: /anatomy course/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /continue: layers of the anterior abdominal wall/i }))
+  expect(await screen.findByLabelText(/step 4 of 6/i)).toBeTruthy()
+  expect(screen.getByText(/hands in pockets/i)).toBeTruthy()
+})

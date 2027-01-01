@@ -15,9 +15,11 @@ export function sanitizeSvg(svg: string): string {
   const root = doc.documentElement
   if (!root || root.nodeName !== 'svg' || doc.getElementsByTagName('parsererror').length) return ''
   const clean = (el: Element) => {
-    for (const child of [...el.children]) {
-      if (!ELEMENTS.has(child.nodeName)) { child.remove(); continue }
-      clean(child)
+    // Only elements and text survive: comments, processing instructions and CDATA can turn into live HTML later.
+    for (const node of [...el.childNodes]) {
+      if (node.nodeType === 3) continue
+      if (node.nodeType !== 1 || !ELEMENTS.has(node.nodeName)) { node.parentNode?.removeChild(node); continue }
+      clean(node as Element)
     }
     for (const a of [...el.attributes]) {
       const keep = ATTRS.has(a.name) || ((a.name === 'href' || a.name === 'xlink:href') && a.value.startsWith('#'))

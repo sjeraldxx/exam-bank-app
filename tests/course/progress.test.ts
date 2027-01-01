@@ -28,7 +28,7 @@ describe('recall schedule', () => {
       ev({ kind: 'recall', itemId: 'gone/i1', rating: 'again' }, t0),
     ]
     const due = dueRecall(recallSchedule(evs), new Date('2027-01-06T00:00:00Z'), [a, b], lessonProgress(evs).done)
-    expect(due).toEqual(['a/i1'])
+    expect(due).toEqual(['a/i1', 'a/i2', 'a/i3', 'a/i4'])
   })
 })
 
@@ -47,5 +47,14 @@ describe('lesson progress', () => {
     expect(nextLesson([c, a, b], new Set())?.id).toBe('b')
     expect(nextLesson([c, a, b], new Set(['b']))?.id).toBe('a')
     expect(nextLesson([c, a, b], new Set(['a', 'b', 'c']))).toBeNull()
+  })
+})
+
+describe('ungraded items', () => {
+  it('counts items of a finished lesson that were never graded as due', () => {
+    const t0 = '2027-01-04T12:00:00.000Z'
+    const evs = [ev({ kind: 'lessondone', lessonId: 'a' }, t0), ev({ kind: 'recall', itemId: 'a/i1', rating: 'good' }, t0)]
+    const due = dueRecall(recallSchedule(evs), new Date('2027-01-04T13:00:00Z'), [a, b], lessonProgress(evs).done)
+    expect(due).toEqual(['a/i2', 'a/i3', 'a/i4'])
   })
 })

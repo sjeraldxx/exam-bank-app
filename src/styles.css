@@ -939,7 +939,7 @@ fieldset { min-width: 0; }
 .lesson-nav .btn { min-width: 120px; }
 .sources { text-align: left; margin-top: 14px; }
 /* Diagrams: drawn with currentColor and the app's variables, so they follow light and dark mode. */
-.diagram { color: var(--ink); width: 100%; overflow: auto; touch-action: pinch-zoom; }
+.diagram { color: var(--ink); width: 100%; overflow: auto; touch-action: pan-x pan-y pinch-zoom; }
 .diagram svg { display: block; width: 100%; height: auto; max-height: 60vh; }
 .diagram svg text { fill: var(--ink); font-family: var(--sans); font-size: 13px; }
 .diagram [data-label], .diagram [data-group] { transition: opacity .25s; }

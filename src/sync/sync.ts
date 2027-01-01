@@ -1,7 +1,8 @@
 import { parseBank, serializeBank, type ParseResult } from '../csv/bank'
 import { parseCases, parseCredits } from '../csv/cases'
 import { parseStation } from '../osce/station'
-import { checkDiagram, parseLesson } from '../course/parse'
+import { checkLesson, parseLesson } from '../course/parse'
+import { sanitizeSvg } from '../course/svg'
 import type { Event } from '../domain/types'
 import { eventFilePath, fromJsonl, mergeEvents, toJsonl } from '../events/log'
 import type { Store } from '../store/db'
@@ -149,29 +150,35 @@ async function pull(store: Store, gh: GitHub) {
   }
   for (const stale of new Set((await store.getStations()).map((s) => s.file))) if (!stationFiles.includes(stale)) await store.replaceStationFile(stale, null)
 
-  // Course: diagrams first, so each changed lesson is checked against the drawings it uses.
+  // Course: diagrams first, so each changed lesson is checked against the drawings it uses. A changed drawing that
+  // is invalid or breaks a lesson already on the device is kept out (the old copy stays) and reported.
   const courseLocal = await store.getCourse()
   const svgFiles = paths('course/diagrams/', '.svg')
+  const diagramId = (path: string) => path.split('/').pop()!.replace(/\.svg$/, '')
   for (const path of svgFiles) {
     if (unchanged(path)) continue
     const file = await gh.get(path)
     if (!file) continue
+    const id = diagramId(path)
+    const trial = new Map(courseLocal.svgs)
+    trial.set(id, file.text)
+    const found = sanitizeSvg(file.text) ? courseLocal.lessons.filter((l) => l.diagrams.some((d) => d.id === id)).flatMap((l) => checkLesson(l, trial).filter((p) => p.includes(id))) : [`diagram ${id}: the drawing is not valid SVG`]
+    if (found.length) {
+      remember(path, 'retry', [`${path}: ${found.slice(0, 3).join('; ')} — kept the copy already on this device.`])
+      continue
+    }
     remember(path, file.sha, [])
     await store.putCourseFile(path, { svg: file.text })
+    courseLocal.svgs.set(id, file.text)
   }
-  const svgs = (await store.getCourse()).svgs
+  const svgs = courseLocal.svgs
   const lessonFiles = paths('course/lessons/', '.json')
   for (const path of lessonFiles) {
     if (unchanged(path)) continue
     const file = await gh.get(path)
     if (!file) continue
     const r = parseLesson(file.text, path)
-    const found = [...r.errors]
-    if (r.lesson) for (const d of r.lesson.diagrams) {
-      const svg = svgs.get(d.id)
-      if (!svg) found.push(`diagram ${d.id}: course/diagrams/${d.id}.svg is missing`)
-      else found.push(...checkDiagram(d, svg))
-    }
+    const found = r.lesson ? checkLesson(r.lesson, svgs) : r.errors
     if (found.length) {
       // Not remembered as synced, so it is checked again next time (a missing diagram may arrive later).
       remember(path, 'retry', [`${path}: ${found.slice(0, 3).join('; ')} — lesson skipped.`])

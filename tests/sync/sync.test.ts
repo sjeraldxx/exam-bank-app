@@ -283,7 +283,7 @@ test('course lessons and diagrams sync; a broken lesson keeps the old copy; remo
   expect(problems).toMatch(/course\/lessons\/01\.json.*minutes/)
   expect(problems).toMatch(/course\/lessons\/02\.json.*missing/)
 
-  fake.files.set('course/diagrams/missing.svg', { text: '<svg><path data-part="eo"/></svg>', sha: 'm1' })
+  fake.files.set('course/diagrams/missing.svg', { text: '<svg><path data-part="eo"/><text data-label="eo">E</text></svg>', sha: 'm1' })
   await sync(store, gh, new Date())
   expect((await store.getCourse()).lessons.map((l) => l.id).sort()).toEqual(['no-diagram', 'wall-layers'])
 
@@ -291,4 +291,18 @@ test('course lessons and diagrams sync; a broken lesson keeps the old copy; remo
   fake.files.delete('course/lessons/02.json')
   await sync(store, gh, new Date())
   expect((await store.getCourse()).lessons).toEqual([])
+})
+
+test('a changed diagram that breaks a lesson is kept out, and the problem is reported', async () => {
+  const { lessonJson, SVG } = await import('../helpers/course')
+  const { store, gh, fake } = await setup({ 'course/lessons/01.json': JSON.stringify(lessonJson()), 'course/diagrams/wall.svg': SVG })
+  await sync(store, gh, new Date())
+  fake.files.set('course/diagrams/wall.svg', { text: SVG.replace('data-part="io"', 'data-part="gone"'), sha: 'broken-1' })
+  await sync(store, gh, new Date())
+  expect((await store.getCourse()).svgs.get('wall')).toBe(SVG)
+  expect((await store.getSettings()).fileProblems!.join('\n')).toMatch(/course\/diagrams\/wall\.svg.*io/)
+  fake.files.set('course/diagrams/wall.svg', { text: '<svg><rect', sha: 'broken-2' })
+  await sync(store, gh, new Date())
+  expect((await store.getCourse()).svgs.get('wall')).toBe(SVG)
+  expect((await store.getSettings()).fileProblems!.join('\n')).toMatch(/wall\.svg.*not valid/)
 })

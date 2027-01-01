@@ -60,3 +60,21 @@ describe('checkDiagram', () => {
     expect(checkDiagram({ ...spec, parts }, svg).join()).toMatch(/12/)
   })
 })
+
+describe('checkLesson', () => {
+  it('passes a lesson whose drawing, labels and build groups agree', async () => {
+    const { checkLesson } = await import('../../src/course/parse')
+    expect(checkLesson(parse().lesson!, new Map([['wall', SVG]]))).toEqual([])
+  })
+  it('flags a missing drawing, a part with no label, and build groups that disagree with the drawing', async () => {
+    const { checkLesson } = await import('../../src/course/parse')
+    const l = parse().lesson!
+    expect(checkLesson(l, new Map()).join()).toMatch(/wall.*missing/)
+    expect(checkLesson(l, new Map([['wall', SVG.replace('<text data-label="io" x="5" y="48">Internal oblique</text>', '')]])).join()).toMatch(/io.*no label/)
+    const swapped = parse({ steps: [{ type: 'build', diagram: 'wall', groups: [{ parts: ['eo'], note: '' }, { parts: ['skin'], note: '' }, { parts: ['io'], note: '' }] }], items: [{ id: 'x', type: 'label', diagram: 'wall', part: 'eo' }] }).lesson!
+    expect(checkLesson(swapped, new Map([['wall', SVG]])).join()).toMatch(/group 1/)
+    const partial = parse({ steps: [{ type: 'build', diagram: 'wall', groups: [{ parts: ['skin'], note: '' }, { parts: ['eo'], note: '' }] }], items: [{ id: 'x', type: 'label', diagram: 'wall', part: 'eo' }] }).lesson!
+    expect(checkLesson(partial, new Map([['wall', SVG]])).join()).toMatch(/io.*not in any build group/)
+    expect(checkLesson(l, new Map([['wall', '<svg><rect']])).join()).toMatch(/not valid/)
+  })
+})

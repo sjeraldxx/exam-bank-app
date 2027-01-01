@@ -30,3 +30,16 @@ it('rejects empty answers', () => {
   expect(matches('', 'Skin', [])).toBe(false)
   expect(matches('   ', 'Skin', [])).toBe(false)
 })
+
+it('never accepts the opposite structure or a different number', () => {
+  expect(matches('direct', 'Indirect inguinal', ['indirect', 'indirect inguinal hernia'])).toBe(false)
+  expect(matches('direct inguinal', 'Indirect inguinal', ['indirect'])).toBe(false)
+  expect(matches('internal oblique muscle', 'External oblique', ['external oblique muscle'], ['Internal oblique', 'internal oblique muscle'])).toBe(false)
+  expect(matches('internal oblique muscle', 'External oblique', ['external oblique muscle'])).toBe(false)
+  expect(matches('L2', 'L1', [])).toBe(false)
+  expect(matches('indirect', 'Indirect inguinal', ['indirect'])).toBe(true)
+})
+
+it('rejects an answer that is a near miss of a listed wrong answer', () => {
+  expect(matches('femorl', 'Indirect inguinal', ['indirect'], ['femoral'])).toBe(false)
+})

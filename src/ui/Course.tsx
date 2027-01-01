@@ -289,16 +289,17 @@ function RecallCard({ lesson, item, n, total, onGrade }: { lesson: Lesson; item:
     const sp = lesson.diagrams.find((x) => x.id === item.diagram)!
     const p = sp.parts.find((x) => x.id === item.part)!
     prompt = 'What is the highlighted structure?'
-    answer = p.name; aliases = p.aliases; others = sp.parts.filter((x) => x.id !== p.id).map((x) => x.name)
+    answer = p.name; aliases = p.aliases; others = sp.parts.filter((x) => x.id !== p.id).flatMap((x) => [x.name, ...x.aliases])
     body = <Diagram spec={sp} svg={d.svgs.get(sp.id) ?? ''} mode="highlight" part={p.id} />
   } else if (item.type === 'blank') {
     prompt = 'Fill the blank.'
-    answer = item.answer; aliases = item.aliases
+    answer = item.answer; aliases = item.aliases; others = item.wrong ?? []
     body = <p class="blank-text">{item.text.replace('___', shown ? `[${item.answer}]` : '_____')}</p>
   } else if (item.type === 'cell') {
     const st = lesson.steps[item.step] as Extract<Step, { type: 'table' }>
     prompt = 'Fill the missing cell.'
     answer = st.rows[item.row].cells[item.col]
+    others = st.rows.filter((_, ri) => ri !== item.row).map((row) => row.cells[item.col]).filter(Boolean)
     body = (
       <div class="table-wrap">
         <table class="course-table">

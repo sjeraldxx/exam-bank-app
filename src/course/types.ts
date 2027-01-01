@@ -12,7 +12,7 @@ export type Step =
 
 export type RecallItem =
   | { id: string; type: 'label'; diagram: string; part: string }
-  | { id: string; type: 'blank'; text: string; answer: string; aliases: string[] }
+  | { id: string; type: 'blank'; text: string; answer: string; aliases: string[]; wrong?: string[] }
   | { id: string; type: 'order'; prompt: string; sequence: string[] }
   | { id: string; type: 'cell'; step: number; row: number; col: number }
 

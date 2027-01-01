@@ -25,3 +25,17 @@ it('keeps a clean diagram intact', () => {
 it('returns an empty drawing for broken svg', () => {
   expect(sanitizeSvg('<svg><rect')).toBe('')
 })
+
+it('drops comments and processing instructions that would turn into live HTML', () => {
+  for (const dirty of [
+    '<svg xmlns="http://www.w3.org/2000/svg"><!--><img src=x onerror=alert(1)>--></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><?x ><img src=x onerror=alert(1)>?></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><text data-label="a">A<!--><img src=x onerror=alert(1)>--></text></svg>',
+  ]) {
+    const out = sanitizeSvg(dirty)
+    expect(out).not.toMatch(/<!--|<\?|onerror|<img/i)
+    const box = document.createElement('div')
+    box.innerHTML = out
+    expect(box.querySelector('img')).toBeNull()
+  }
+})

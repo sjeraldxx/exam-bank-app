@@ -1,3 +1,4 @@
+import { sanitizeSvg } from './svg'
 import { MAX_MINUTES, MAX_PARTS, type DiagramSpec, type Lesson, type RecallItem, type Step } from './types'
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -91,7 +92,7 @@ export function parseLesson(text: string, file: string): { lesson: Lesson | null
       case 'blank':
         need(str(it.text).includes('___'), `${at}: the text needs a ___ gap`)
         need(!!str(it.answer), `${at}: answer is missing`)
-        items.push({ id, type: 'blank', text: str(it.text), answer: str(it.answer), aliases: strs(it.aliases) })
+        items.push({ id, type: 'blank', text: str(it.text), answer: str(it.answer), aliases: strs(it.aliases), ...(strs(it.wrong).length ? { wrong: strs(it.wrong) } : {}) })
         break
       case 'order': {
         const sequence = strs(it.sequence)
@@ -131,5 +132,40 @@ export function checkDiagram(spec: DiagramSpec, svg: string): string[] {
   for (const id of listed) if (!inSvg.has(id)) out.push(`diagram ${spec.id}: part ${id} is not in the drawing`)
   for (const id of inSvg) if (!listed.has(id)) out.push(`diagram ${spec.id}: part ${id} is in the drawing but not listed`)
   if (inSvg.size > MAX_PARTS || listed.size > MAX_PARTS) out.push(`diagram ${spec.id}: more than ${MAX_PARTS} parts`)
+  return out
+}
+
+/**
+ * Checks a lesson against the drawings it uses: each exists and is valid SVG, matches the listed parts, every part
+ * has a label, and each build step's groups cover every part and agree with the drawing's data-group numbers.
+ */
+export function checkLesson(lesson: Lesson, svgs: Map<string, string>): string[] {
+  const out: string[] = []
+  const docs = new Map<string, Document>()
+  for (const d of lesson.diagrams) {
+    const svg = svgs.get(d.id)
+    if (!svg) { out.push(`diagram ${d.id}: course/diagrams/${d.id}.svg is missing`); continue }
+    const clean = sanitizeSvg(svg)
+    if (!clean) { out.push(`diagram ${d.id}: the drawing is not valid SVG`); continue }
+    out.push(...checkDiagram(d, svg))
+    const doc = new DOMParser().parseFromString(clean, 'image/svg+xml')
+    docs.set(d.id, doc)
+    const labels = new Set([...doc.querySelectorAll('[data-label]')].map((e) => e.getAttribute('data-label')))
+    for (const p of d.parts) if (!labels.has(p.id)) out.push(`diagram ${d.id}: part ${p.id} has no label`)
+  }
+  lesson.steps.forEach((s, i) => {
+    if (s.type !== 'build') return
+    const doc = docs.get(s.diagram)
+    const spec = lesson.diagrams.find((d) => d.id === s.diagram)
+    if (!doc || !spec) return
+    const grouped = new Set(s.groups.flatMap((g) => g.parts))
+    for (const p of spec.parts) if (!grouped.has(p.id)) out.push(`step ${i + 1}: part ${p.id} is not in any build group`)
+    s.groups.forEach((g, gi) => {
+      const drawn = new Set([...doc.querySelectorAll(`[data-group="${gi + 1}"] [data-part], [data-group="${gi + 1}"][data-part]`)].map((e) => e.getAttribute('data-part')!))
+      const listed = new Set(g.parts)
+      const same = drawn.size === listed.size && [...listed].every((p) => drawn.has(p))
+      if (!same) out.push(`step ${i + 1}: build group ${gi + 1} lists ${[...listed].join(', ') || 'nothing'} but the drawing's data-group ${gi + 1} has ${[...drawn].join(', ') || 'nothing'}`)
+    })
+  })
   return out
 }

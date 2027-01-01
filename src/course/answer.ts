@@ -21,18 +21,29 @@ function distance(a: string, b: string): number {
   return prev[b.length]
 }
 
+const digits = (s: string) => s.replace(/[^0-9]/g, '')
+
+/** Close enough to count as a typo of `want`: same words in number and first letters, same digits, few letters off. */
+function near(t: string, want: string): boolean {
+  if (t === want) return true
+  const tw = t.split(' ')
+  const ww = want.split(' ')
+  if (tw.length !== ww.length || tw.some((w, i) => w[0] !== ww[i][0])) return false
+  if (digits(t) !== digits(want)) return false
+  const allow = want.length <= 6 ? 1 : 2
+  return Math.abs(t.length - want.length) <= allow && distance(t, want) <= allow
+}
+
 /**
- * Whether a typed answer means the right structure: exact after normalizing, or within a small typo allowance
- * (1 letter for short answers, 2 for longer ones). Typing the exact name of a different known structure never counts.
+ * Whether a typed answer means the right structure: exact after normalizing, or a small typo of the answer or an
+ * alias (same words and first letters, same numbers). Anything that is, or is a typo of, a different known
+ * structure or a listed wrong answer never counts, so "direct" is not "indirect" and L2 is not L1.
  */
 export function matches(typed: string, answer: string, aliases: string[], others: string[] = []): boolean {
   const t = normalize(typed)
   if (!t) return false
-  const wrong = new Set(others.map(normalize))
-  if (wrong.has(t)) return false
-  return [answer, ...aliases].map(normalize).some((want) => {
-    if (t === want) return true
-    const allow = want.length <= 6 ? 1 : 2
-    return Math.abs(t.length - want.length) <= allow && distance(t, want) <= allow
-  })
+  const rights = [answer, ...aliases].map(normalize)
+  if (rights.includes(t)) return true
+  if (others.map(normalize).some((o) => near(t, o))) return false
+  return rights.some((want) => near(t, want))
 }

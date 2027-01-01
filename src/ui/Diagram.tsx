@@ -13,6 +13,15 @@ export function Diagram({ spec, svg, mode, revealed = [], shown = 0, part, onPar
 }) {
   const box = useRef<HTMLDivElement>(null)
   const html = useMemo(() => sanitizeSvg(svg), [svg])
+  // Insert the cleaned drawing as DOM nodes; it never goes back through an HTML parser.
+  useEffect(() => {
+    const root = box.current
+    if (!root) return
+    root.replaceChildren()
+    if (!html) return
+    const svgEl = new DOMParser().parseFromString(html, 'image/svg+xml').documentElement
+    root.appendChild(document.importNode(svgEl, true))
+  }, [html])
   useEffect(() => {
     const root = box.current
     if (!root) return
@@ -42,8 +51,6 @@ export function Diagram({ spec, svg, mode, revealed = [], shown = 0, part, onPar
         const id = (e.target as Element).closest?.('[data-part]')?.getAttribute('data-part')
         if (id && onPart) onPart(id)
       }}
-      // Sanitized: drawing elements and attributes only, no scripts or outside links.
-      dangerouslySetInnerHTML={{ __html: html }}
     />
   )
 }
