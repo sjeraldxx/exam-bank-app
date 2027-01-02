@@ -6,7 +6,7 @@ import { rxKey, type ChooseStep, type DoseStep, type RxCase } from './types'
 /** Units the dose form offers. */
 export const UNITS = ['mg', 'g', 'mcg', 'mL', 'units', 'IU', 'tablet', 'capsule', 'drops', 'puffs', 'sachet'] as const
 
-export const FREQUENCIES = ['once (single dose)', 'once daily', 'BID', 'TID', 'QID', 'every 4 hours', 'every 6 hours', 'every 8 hours', 'every 12 hours', 'once weekly', 'as needed'] as const
+export const FREQUENCIES = ['once (single dose)', 'once daily', 'BID', 'TID', 'QID', 'every 4 hours', 'every 6 hours', 'every 8 hours', 'every 12 hours', 'once weekly', 'every 4 weeks', 'as needed'] as const
 
 /** "1,000" → 1000, "0,5" → 0.5 (a lone comma before 1–2 digits is a decimal comma), junk → null. */
 export function parseAmount(s: string): number | null {

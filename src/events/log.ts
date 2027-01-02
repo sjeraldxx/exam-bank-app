@@ -41,3 +41,11 @@ export function verifiedOverlay(events: Event[]): Map<string, boolean> {
   for (const e of mergeEvents(events)) if (e.kind === 'verify') out.set(e.qid, e.verified)
   return out
 }
+
+/** Events from a backup that this device doesn't have yet (duplicates in the backup counted once). */
+export function restorable(existing: Event[], incoming: Event[]): Event[] {
+  const seen = new Set(existing.map((e) => e.id))
+  const out: Event[] = []
+  for (const e of incoming) if (!seen.has(e.id)) { seen.add(e.id); out.push(e) }
+  return out
+}
