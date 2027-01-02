@@ -36,3 +36,11 @@ test('due cases: graded ones past due first, then never-done cases', () => {
   const due = dueRx(sched, new Date('2026-12-12T00:00:00Z'), [mk('a'), mk('b'), mk('c')])
   expect(due.map((c) => c.id)).toEqual(['a', 'c'])
 })
+
+test('options are shuffled with the given random source, keeping every option', async () => {
+  const { shuffled } = await import('../../src/rx/grade')
+  const seqRand = (() => { const xs = [0.9, 0.1, 0.5, 0.3]; let i = 0; return () => xs[i++ % xs.length] })()
+  const out = shuffled(['a', 'b', 'c', 'd'], seqRand)
+  expect([...out].sort()).toEqual(['a', 'b', 'c', 'd'])
+  expect(out).not.toEqual(['a', 'b', 'c', 'd'])
+})
