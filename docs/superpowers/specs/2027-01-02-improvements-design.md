@@ -26,7 +26,7 @@ This covers the rest of the improvement list approved on 2027-01-02. One item is
    - **Phone calendar export:** a Calendar button downloads a .ics file of the next 28 days of planned blocks.
      - Sleep blocks and "free" blocks are left out.
      - Blocks with a reminder get a VALARM that many minutes before.
-     - Blocks have stable UIDs, so re-importing updates them instead of duplicating.
+     - Blocks have stable UIDs. Re-importing on an iPhone does not update them, so the screen tells you to delete old events first.
 5. **Year roadmap.** The Plan page gets a "Road to the PLE" section with dated milestones. Each has a title, a date and a focus line, and shows the days left.
    - Defaults are suggested (editable, not saved until confirmed):
      - the next exam date from the exam plan;

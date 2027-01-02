@@ -103,3 +103,34 @@ describe('saved roadmap', () => {
     expect(screen.getByDisplayValue('PLE')).toBeTruthy()
   })
 })
+
+describe('review fixes', () => {
+  it('syncs before restoring, and only queues records the repo lacks', async () => {
+    const { store } = await renderApp({ initialRoute: 'settings', events: [light] })
+    const bad = { kind: 'recall', id: 'bad', at: '2026-11-01T00:00:00Z', device: 'ipad' }
+    const good = { kind: 'checkin', id: 'old-2', at: '2026-11-01T00:00:00Z', device: 'ipad', date: '2026-11-01', dayType: 'lockin' }
+    const file = new File([[bad, good].map((e) => JSON.stringify(e)).join('\n')], 'h.jsonl')
+    fireEvent.change(await screen.findByLabelText(/restore history from a backup/i), { target: { files: [file] } })
+    expect(await screen.findByText(/added 1 study record/i)).toBeTruthy()
+    expect((await store.getEvents()).some((e: any) => e.id === 'bad')).toBe(false)
+  })
+  it('offers teach it back in the session summary', async () => {
+    const { bank } = await renderApp({ events: [light] })
+    fireEvent.click(await screen.findByRole('button', { name: /continue studying/i }))
+    await screen.findByText(/question 1 of 3/i)
+    for (let i = 0; i < 3; i++) {
+      const q = current(bank)
+      const pick = i === 0 ? (Object.entries(q.options).find(([l]) => l !== q.answer)![1] as string) : q.options[q.answer]
+      fireEvent.click(opt(pick))
+      fireEvent.click(screen.getByRole('button', { name: /^sure$/i }))
+      fireEvent.click(screen.getByRole('button', { name: i < 2 ? /next/i : /finish/i }))
+    }
+    const list = await screen.findByRole('list', { name: 'Missed questions' })
+    expect(within(list).getByRole('button', { name: /teach it back/i })).toBeTruthy()
+  })
+  it('always labels estimated roadmap dates', async () => {
+    const rm = { kind: 'roadmap', id: 'r1', at: new Date(2026, 11, 11).toISOString(), device: 'phone', milestones: [{ id: 'ple', title: 'PLE', date: '2030-03-01', focus: '', estimate: true }] } as any
+    await renderApp({ initialRoute: 'plan', events: [light, rm] })
+    expect(await screen.findByText(/estimated date/i)).toBeTruthy()
+  })
+})

@@ -12,3 +12,13 @@ describe('restorable', () => {
     expect(restorable([e('a')], [e('a')])).toEqual([])
   })
 })
+
+import { validEvent } from '../../src/events/log'
+describe('validEvent', () => {
+  it('rejects records missing the fields their kind needs', () => {
+    expect(validEvent({ id: 'x', kind: 'recall', at: '2027-01-01T00:00:00Z' } as any)).toBe(false)
+    expect(validEvent({ id: 'x', kind: 'recall', at: '2027-01-01T00:00:00Z', device: 'd', itemId: 'rx/a', rating: 'good' } as any)).toBe(true)
+    expect(validEvent({ id: 'x', kind: 'attempt', at: 'not a date', qid: 'q' } as any)).toBe(false)
+    expect(validEvent({ id: 'x', kind: 'mystery', at: '2027-01-01T00:00:00Z' } as any)).toBe(false)
+  })
+})

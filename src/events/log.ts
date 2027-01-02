@@ -49,3 +49,18 @@ export function restorable(existing: Event[], incoming: Event[]): Event[] {
   for (const e of incoming) if (!seen.has(e.id)) { seen.add(e.id); out.push(e) }
   return out
 }
+
+/** Fields each known kind must carry; strings unless marked. Used to screen records from backup files. */
+const REQUIRED: Record<string, string[]> = {
+  attempt: ['qid', 'sessionId'], checkin: ['date'], session: ['sessionId'], verify: ['qid'], flag: ['qid'], osce: ['stationId'],
+  profile: ['name'], plan: ['exams[]'], misstag: ['qid'], mock: ['mockId'], mockblock: ['mockId'], notemark: ['sha', 'markId'],
+  notetag: ['sha'], noteread: ['sha'], template: ['template{}'], daytype: ['date'], blockedit: ['date', 'ref'], calitem: ['itemId'],
+  blockstatus: ['date', 'ref'], lessonstep: ['lessonId'], lessondone: ['lessonId'], recall: ['itemId', 'rating'],
+  teachback: ['qid', 'text'], goals: [], roadmap: ['milestones[]'],
+}
+export function validEvent(e: Event): boolean {
+  const need = REQUIRED[e.kind]
+  if (!need || typeof e.device !== 'string' || Number.isNaN(Date.parse(e.at))) return false
+  const r = e as unknown as Record<string, unknown>
+  return need.every((f) => f.endsWith('[]') ? Array.isArray(r[f.slice(0, -2)]) : f.endsWith('{}') ? !!r[f.slice(0, -2)] && typeof r[f.slice(0, -2)] === 'object' : typeof r[f] === 'string')
+}

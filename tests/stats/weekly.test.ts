@@ -43,3 +43,10 @@ describe('weeklyReport', () => {
     expect(latestGoals(g)).toEqual({ questionsPerWeek: 150, studyHoursPerWeek: 12 })
   })
 })
+
+describe('weeklyReport Prescribe count', () => {
+  it('counts each case once however often it is redone', () => {
+    const e = (id: string) => ({ id, at: '2027-01-05T12:00:00', device: 'd', kind: 'recall', itemId: 'rx/cap', rating: 'good' }) as Event
+    expect(weeklyReport([e('a'), e('b'), e('c')], plannerState([]), '2027-01-04').rxCases).toBe(1)
+  })
+})

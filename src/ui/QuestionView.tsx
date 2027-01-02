@@ -7,6 +7,7 @@ import { MediaImage } from './MediaImage'
 import { useApp } from './state'
 import { TeachBack } from './TeachBack'
 import type { TeachbackEvent } from '../domain/types'
+import { localDate } from '../domain/config'
 import { ClaudeButtons, LawBadge } from './ReviewTools'
 import { NotesLink } from './NotesLink'
 
@@ -56,11 +57,11 @@ export function QuestionView({ q, onBack }: { q: Question; onBack: () => void })
           return mine.length > 0 && (
             <div class="teachbacks">
               <h4>Your explanations</h4>
-              <ul>{mine.sort((a, b) => b.at.localeCompare(a.at)).map((t) => <li key={t.id}><span class="muted small">{t.at.slice(0, 10)}</span> {t.text}</li>)}</ul>
+              <ul>{mine.sort((a, b) => b.at.localeCompare(a.at)).map((t) => <li key={t.id}><span class="muted small">{localDate(new Date(t.at))}</span> {t.text}</li>)}</ul>
             </div>
           )
         })()}
-        <TeachBack key={q.id} q={q} device={data!.settings.device} />
+        <TeachBack key={'tb-' + q.id} q={q} device={data!.settings.device} />
       </div>
       <div class="row">
         {q.verified

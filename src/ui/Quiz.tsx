@@ -177,7 +177,7 @@ export function Quiz() {
           <LawBadge q={q} />
           {!practice && (draft.chosen !== q.answer || draft.confidence === 'guessed') && <MissReasonChips sessionId={s.id} qid={q.id} />}
           <ClaudeButtons q={q} chosen={draft.chosen} />
-          <TeachBack key={q.id} q={q} device={cfg.device} />
+          <TeachBack key={'tb-' + q.id} q={q} device={cfg.device} />
           <NotesLink key={q.id} q={q} />
           <div class="tools">
             <label class="field inline">

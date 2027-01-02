@@ -5,6 +5,7 @@ import { BLOOMS, SUBJECT_CODES, SUBJECTS } from '../domain/config'
 import type { Bloom, SubjectCode } from '../domain/types'
 import { importToRepo } from '../sync/sync'
 import { useApp } from './state'
+import { cleanPasted } from '../csv/paste'
 
 const KIND_LABEL: Record<LegacyKind, string> = {
   v1: 'Exam Bank CSV.',
@@ -96,7 +97,7 @@ export function Import() {
           <textarea rows={5} value={pasted} onInput={(e) => setPasted((e.target as HTMLTextAreaElement).value)} placeholder="id,subject,course,topic,…" />
         </label>
         <div class="row">
-          <button class="ghost" disabled={!pasted.trim()} onClick={() => setFile({ name: `pasted-${new Date().toISOString().slice(0, 10)}.csv`, text: pasted.trim() + '\n' })}>Check pasted questions</button>
+          <button class="ghost" disabled={!pasted.trim()} onClick={() => setFile({ name: `pasted-${new Date().toISOString().slice(0, 10)}.csv`, text: cleanPasted(pasted) })}>Check pasted questions</button>
         </div>
         {file && kind && <p class={kind === 'unknown' ? 'notice' : 'muted'}>{KIND_LABEL[kind]}</p>}
         {file && kind && kind !== 'v1' && kind !== 'unknown' && (

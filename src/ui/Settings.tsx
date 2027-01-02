@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { serializeBank } from '../csv/bank'
-import { fromJsonl, newId, restorable, toJsonl } from '../events/log'
+import { fromJsonl, newId, restorable, toJsonl, validEvent } from '../events/log'
 import { useApp } from './state'
 
 function download(name: string, text: string, type: string) {
@@ -12,7 +12,7 @@ function download(name: string, text: string, type: string) {
 }
 
 export function Settings() {
-  const { data, saveSettings, syncNow, syncing, record, now } = useApp()
+  const { data, saveSettings, syncNow, syncing, record, now, store } = useApp()
   const s = data!.settings
   const [token, setToken] = useState(s.token ?? '')
   const [device, setDevice] = useState(s.device)
@@ -26,15 +26,22 @@ export function Settings() {
   const [msg, setMsg] = useState<string | null>(null)
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null)
   const restore = async (e: Event) => {
-    const f = (e.target as HTMLInputElement).files?.[0]
+    const input = e.target as HTMLInputElement
+    const f = input.files?.[0]
+    input.value = ''
     if (!f) return
-    const text = typeof f.text === 'function' ? await f.text() : await new Response(f).text()
-    const incoming = fromJsonl(text)
-    if (!incoming.length) return setRestoreMsg("That file has no study records. Pick a history file downloaded from this app.")
-    const add = restorable(data!.events, incoming)
-    if (add.length) await record(add)
-    setRestoreMsg(add.length ? `Added ${add.length} study record${add.length === 1 ? '' : 's'}. They sync on the next sync.` : 'Nothing to add: this device already has every record in that file.')
-    ;(e.target as HTMLInputElement).value = ''
+    try {
+      const text = typeof f.text === 'function' ? await f.text() : await new Response(f).text()
+      const incoming = fromJsonl(text).filter(validEvent)
+      if (!incoming.length) return setRestoreMsg("That file has no study records. Pick a history file downloaded from this app.")
+      setRestoreMsg('Syncing first, so records already online are not uploaded again…')
+      await syncNow()
+      const add = restorable(await store.getEvents(), incoming)
+      if (add.length) await record(add)
+      setRestoreMsg(add.length ? `Added ${add.length} study record${add.length === 1 ? '' : 's'}. They sync on the next sync.` : 'Nothing to add: this device already has every record in that file.')
+    } catch (err) {
+      setRestoreMsg(`Couldn't restore that file: ${err instanceof Error ? err.message : String(err)}`)
+    }
   }
 
   const save = async () => {

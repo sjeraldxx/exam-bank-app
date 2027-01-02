@@ -3,6 +3,8 @@ import { dayPlan, type PlannerState } from './engine'
 import { CATEGORY_LABEL, type Category } from './types'
 
 const SKIP: Category[] = ['sleep', 'free']
+/** The app already reminds you of these; 28 days of phone alarms for them is noise. */
+const NO_ALARM: Category[] = ['meal', 'routine']
 
 const esc = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 
@@ -43,7 +45,7 @@ export function plannerIcs(s: PlannerState, from: string, days: number, dtstamp:
         `CATEGORIES:${esc(CATEGORY_LABEL[b.category])}`,
       )
       if (b.course) out.push(`DESCRIPTION:${esc(b.course)}`)
-      if (b.alert !== undefined) out.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(b.title)}`, `TRIGGER:-PT${b.alert}M`, 'END:VALARM')
+      if (b.alert !== undefined && !NO_ALARM.includes(b.category)) out.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(b.title)}`, `TRIGGER:-PT${b.alert}M`, 'END:VALARM')
       out.push('END:VEVENT')
     }
   }

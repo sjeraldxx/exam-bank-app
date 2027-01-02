@@ -106,7 +106,8 @@ export type RecallEvent = { kind: 'recall'; id: string; at: string; device: stri
 export type TeachbackEvent = { kind: 'teachback'; id: string; at: string; device: string; qid: string; text: string }
 /** Weekly targets; the latest one counts. 0 = no target. */
 export type GoalsEvent = { kind: 'goals'; id: string; at: string; device: string; questionsPerWeek: number; studyHoursPerWeek: number }
-export interface Milestone { id: string; title: string; date: string; focus: string }
+/** estimate: a suggested date not yet changed by you. */
+export interface Milestone { id: string; title: string; date: string; focus: string; estimate?: boolean }
 /** The road to the PLE; the latest one replaces the earlier list. */
 export type RoadmapEvent = { kind: 'roadmap'; id: string; at: string; device: string; milestones: Milestone[] }
 

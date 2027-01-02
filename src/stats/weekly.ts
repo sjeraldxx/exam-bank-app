@@ -31,6 +31,7 @@ export function weeklyReport(events: Event[], s: PlannerState, monday: string): 
   for (const e of events) if (e.kind === 'attempt' && day(e) < monday) seenBefore.add(e.qid)
   const r: WeeklyReport = { monday, answered: 0, correct: 0, newQuestions: 0, studyPlannedMin: 0, studyDoneMin: 0, lessons: 0, recalls: 0, rxCases: 0, teachbacks: 0 }
   const fresh = new Set<string>()
+  const rx = new Set<string>()
   for (const e of events) {
     if (!inWeek(e)) continue
     if (e.kind === 'attempt') {
@@ -38,10 +39,11 @@ export function weeklyReport(events: Event[], s: PlannerState, monday: string): 
       if ((e as AttemptEvent).correct) r.correct++
       if (!seenBefore.has(e.qid)) fresh.add(e.qid)
     } else if (e.kind === 'lessondone') r.lessons++
-    else if (e.kind === 'recall') { if (e.itemId.startsWith('rx/')) r.rxCases++; else r.recalls++ }
+    else if (e.kind === 'recall') { if (e.itemId.startsWith('rx/')) rx.add(e.itemId); else r.recalls++ }
     else if (e.kind === 'teachback') r.teachbacks++
   }
   r.newQuestions = fresh.size
+  r.rxCases = rx.size
   for (let i = 0; i < 7; i++) {
     const p = dayProgress(s, dayPlan(s, addDays(monday, i)))
     r.studyPlannedMin += p.studyPlanned
