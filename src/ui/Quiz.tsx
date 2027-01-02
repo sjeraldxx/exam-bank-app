@@ -7,6 +7,7 @@ import { useApp } from './state'
 import { Icon } from './Icon'
 import { ClaudeButtons, LawBadge, MissReasonChips } from './ReviewTools'
 import { NotesLink } from './NotesLink'
+import { ReportProblem } from './ReportProblem'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
 
@@ -21,8 +22,6 @@ export function Quiz() {
   const rated = !!draft?.confidence
   const exam = cfg.mode === 'exam'
   const [confirmAbandon, setConfirmAbandon] = useState(false)
-  const [reporting, setReporting] = useState(false)
-  const [note, setNote] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(cfg.secondsPerItem)
   const blockClock = !!cfg.totalSeconds
   const [blockLeft, setBlockLeft] = useState(() => blockRemaining(s, cfg, Date.now()))
@@ -59,7 +58,7 @@ export function Quiz() {
 
   // Exam timer: one per question, restarts when the question changes.
   useEffect(() => {
-    if (!exam || draft || blockClock) return
+    if (!exam || rated || blockClock) return
     setSecondsLeft(remainingSeconds(s, cfg, Date.now()))
     const t = setInterval(() => {
       const left = remainingSeconds(s, cfg, Date.now())
@@ -72,7 +71,7 @@ export function Quiz() {
       }
     }, 250)
     return () => clearInterval(t)
-  }, [s.index, !!draft, exam])
+  }, [s.index, rated, exam])
 
   const choose = (l: Letter) => update(answer(s, cfg, l, Date.now()))
   const rate = (c: Confidence) => {
@@ -99,11 +98,6 @@ export function Quiz() {
     return 'opt faded'
   }
 
-  const flagQuestion = async () => {
-    await record([{ kind: 'flag', id: newId(), at: now().toISOString(), device: cfg.device, qid: q.id, note: note.trim() || 'No details' }])
-    setReporting(false)
-    setNote('')
-  }
   const isVerified = data!.bank.find((x) => x.id === q.id)?.verified ?? q.verified
   const hasMedia = q.media.length > 0 || !!(q.case && data!.cases.get(q.case))
   const toggleVerified = () => record([{ kind: 'verify', id: newId(), at: now().toISOString(), device: cfg.device, qid: q.id, verified: !isVerified }])
@@ -112,7 +106,7 @@ export function Quiz() {
     <section class="quiz">
       <div class="quizbar">
         <p class="count">Question {s.index + 1} of {cfg.questions.length}</p>
-        {exam && !draft && !blockClock && <p class={secondsLeft <= 10 ? 'timer low' : 'timer'} aria-live="polite">{secondsLeft}s</p>}
+        {exam && !rated && !blockClock && <p class={secondsLeft <= 10 ? 'timer low' : 'timer'} aria-live="polite">{secondsLeft}s</p>}
         {blockClock && <p class={blockLeft <= 300 ? 'timer low' : 'timer'} aria-label="Time left in this block">{Math.floor(blockLeft / 60)}:{String(blockLeft % 60).padStart(2, '0')}</p>}
         <div class="quizctl">
           {cfg.fixed ? (
@@ -146,7 +140,7 @@ export function Quiz() {
 
       <div class="options">
         {order.map((l, i) => (
-          <button key={l} class={optClass(l)} disabled={!!draft} onClick={() => choose(l)} aria-pressed={draft?.chosen === l}>
+          <button key={l} class={optClass(l)} disabled={rated} onClick={() => choose(l)} aria-pressed={draft?.chosen === l}>
             <span class="key">{POS[i]}.</span> <span class="opt-text">{q.options[l]}</span>
             {optClass(l) === 'opt right' && <Icon name="check" label="Correct" />}
             {optClass(l) === 'opt wrong' && <Icon name="close" label="Wrong" />}
@@ -157,6 +151,7 @@ export function Quiz() {
       {draft && !rated && (
         <div class="confidence" role="group" aria-label="How sure were you?">
           <p>How sure were you?</p>
+          <p class="muted small">Tap another option to change your answer.</p>
           <div class="seg-track">
             <button onClick={() => rate('sure')}>Sure</button>
             <button onClick={() => rate('unsure')}>Unsure</button>
@@ -191,17 +186,8 @@ export function Quiz() {
               </select>
             </label>
             <button class="ghost small" onClick={() => void toggleVerified()}>{isVerified ? 'Mark as unchecked' : 'Mark as checked'}</button>
-            <button class="ghost small" onClick={() => setReporting(!reporting)}>Report a problem</button>
           </div>
-          {reporting && (
-            <div class="report">
-              <label class="field">
-                What's wrong with this question?
-                <textarea rows={3} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
-              </label>
-              <button class="primary small" onClick={() => void flagQuestion()}>Send report</button>
-            </div>
-          )}
+          <ReportProblem key={q.id} qid={q.id} device={cfg.device} />
         </div>
       )}
 

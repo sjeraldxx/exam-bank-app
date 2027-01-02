@@ -209,6 +209,8 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .hook { font-style: italic; background: var(--scrub-soft); padding: 10px 12px; border-radius: var(--radius-sm); margin: 10px 0; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .report { margin-top: 10px; }
+.report-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.report-wrap .report, .report-wrap p { flex-basis: 100%; }
 
 /* Review */
 .score { font-size: 40px; margin: 0 0 4px; }
