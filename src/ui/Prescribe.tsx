@@ -182,11 +182,10 @@ function StepView({ step, result, onCheck, drugs }: { step: RxStep; result?: Res
           <label class="field">Dose<input inputMode="decimal" value={dose.amount} disabled={locked} onInput={(e) => setDose({ ...dose, amount: (e.target as HTMLInputElement).value })} /></label>
           <label class="field">Unit<select value={dose.unit} disabled={locked} onChange={(e) => setDose({ ...dose, unit: (e.target as HTMLSelectElement).value })}><option value="">Choose</option>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></label>
           <label class="field">How often<select value={dose.frequency} disabled={locked} onChange={(e) => setDose({ ...dose, frequency: (e.target as HTMLSelectElement).value })}><option value="">Choose</option>{FREQUENCIES.map((f) => <option key={f} value={f}>{f}</option>)}</select></label>
-          <label class="field">For how many days<input inputMode="numeric" value={dose.days} placeholder="blank if single dose or long-term" disabled={locked} onInput={(e) => setDose({ ...dose, days: (e.target as HTMLInputElement).value })} /></label>
-          <p class="muted small">Give the amount per dose for this patient.</p>
+          <label class="field">For how many days<input inputMode="numeric" value={dose.days} disabled={locked} onInput={(e) => setDose({ ...dose, days: (e.target as HTMLInputElement).value })} /></label>
         </div>
       )}
-      {!locked && <p class="muted small">{step.type === 'choose' ? 'You can change your pick until you tap Check.' : 'Type the number only; pick the unit from the list.'}</p>}
+      {!locked && <p class="muted small">{step.type === 'choose' ? 'You can change your pick until you tap Check.' : 'Give the amount per dose for this patient: the number only, then pick the unit. Leave days blank for a single dose or long-term drug.'}</p>}
       {!locked && <button class="btn primary" disabled={!ready} onClick={check}>Check</button>}
       {result && (
         <div class={result.ok ? 'feedback ok' : 'feedback miss'}>
