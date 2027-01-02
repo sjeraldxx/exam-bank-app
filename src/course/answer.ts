@@ -50,7 +50,9 @@ export function matches(typed: string, answer: string, aliases: string[], others
   const t = normalize(typed)
   if (!t) return false
   const rights = [answer, ...aliases].map(normalize)
-  if (rights.includes(t)) return true
+  // Spaces don't count for an exact match: "acid-fast" (acidfast) is the same answer as "acid fast".
+  const squash = (x: string) => x.replace(/ /g, '')
+  if (rights.includes(t) || rights.some((r) => squash(r) === squash(t))) return true
   if (others.map(normalize).some((o) => near(t, o))) return false
   return rights.some((want) => near(t, want))
 }

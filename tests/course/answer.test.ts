@@ -68,3 +68,11 @@ it('reads Greek letters as words, so alpha and beta receptors never swap', () =>
   expect(matches('α1 and α2', 'β1 and β2', [])).toBe(false)
   expect(matches('alpha 1', 'α1', [])).toBe(true)
 })
+
+it('treats hyphenated and spaced spellings as the same answer', () => {
+  expect(matches('acid-fast', 'Acid fast stain', ['acid fast'])).toBe(true)
+  expect(matches('acid fast', 'Acid-fast stain', ['acid-fast'])).toBe(true)
+  expect(matches('heat stable toxin', 'Heat-stable toxin', [])).toBe(true)
+  expect(matches('2HRZE-4HR', '2HRZE/4HR', [])).toBe(true)
+  expect(matches('acid fast', 'Gram stain', [])).toBe(false)
+})
