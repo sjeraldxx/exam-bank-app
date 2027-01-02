@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { newId } from '../events/log'
-import { caseRating, FREQUENCIES, gradeChoose, gradeDose, rxSchedule, UNITS, type DoseInput } from '../rx/grade'
+import { caseRating, FREQUENCIES, gradeChoose, gradeDose, rxSchedule, shuffled, UNITS, type DoseInput } from '../rx/grade'
 import { rxKey, type DoseStep, type DrugCard, type RxCase, type RxStep } from '../rx/types'
 import { Icon } from './Icon'
 import { ReportProblem } from './ReportProblem'
@@ -151,6 +151,8 @@ const keyText = (s: DoseStep) => `${s.min === s.max ? s.min : `${s.min}–${s.ma
 
 function StepView({ step, result, onCheck, drugs }: { step: RxStep; result?: Result; onCheck: (r: Result) => void; drugs: ReturnType<typeof useDrugDialog> }) {
   const [picked, setPicked] = useState<string[]>([])
+  // Shuffled once per showing of the step, so the answer's position is no clue.
+  const [order] = useState(() => (step.type === 'choose' ? shuffled(step.options) : []))
   const [dose, setDose] = useState<DoseInput>({ amount: '', unit: '', frequency: '', days: '' })
   const locked = !!result
   const multi = step.type === 'choose' && step.answer.length > 1
@@ -173,7 +175,7 @@ function StepView({ step, result, onCheck, drugs }: { step: RxStep; result?: Res
       <p class="rx-prompt"><strong>{step.prompt}</strong>{multi && <span class="muted"> Choose all that apply.</span>}</p>
       {step.type === 'choose' ? (
         <div class="options">
-          {step.options.map((o) => (
+          {order.map((o) => (
             <button key={o.id} class={optClass(o.id)} disabled={locked} aria-pressed={picked.includes(o.id)} onClick={() => pick(o.id)}>{o.text}</button>
           ))}
         </div>

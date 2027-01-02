@@ -55,3 +55,13 @@ export function dueRx(schedule: Map<string, CardState>, now: Date, cases: RxCase
   const due = done.filter((c) => schedule.get(rxKey(c.id))!.due <= now).sort((x, y) => schedule.get(rxKey(x.id))!.due.getTime() - schedule.get(rxKey(y.id))!.due.getTime())
   return [...due, ...cases.filter((c) => !schedule.has(rxKey(c.id)))]
 }
+
+/** A Fisher-Yates shuffle, so the right option is not always in the same place. */
+export function shuffled<T>(xs: T[], rand: () => number = Math.random): T[] {
+  const out = [...xs]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
