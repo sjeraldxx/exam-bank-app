@@ -1041,3 +1041,25 @@ fieldset { min-width: 0; }
 .rx-drug ul { margin: 0; padding-left: 18px; }
 .rx-boxed { border: 2px solid var(--miss); border-radius: 8px; padding: 10px 12px; margin-top: 12px; background: var(--miss-soft); }
 .rx-boxed p { margin: 4px 0 0; }
+
+/* Weekly report */
+.weekly-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
+.weekly-list progress { display: block; width: 100%; height: 8px; margin-top: 4px; accent-color: var(--scrub); }
+
+/* Road to the PLE */
+.milestones { padding-left: 1.2em; display: grid; gap: 14px; }
+.milestones li { display: grid; gap: 6px; }
+.milestones li.past { opacity: 0.6; }
+@media (min-width: 720px) { .milestones li { grid-template-columns: 1.2fr 0.8fr 2fr; align-items: end; } .milestones li p { grid-column: 1 / -1; margin: 0; } }
+
+/* Teach it back */
+.teachback, .teachbacks { margin-top: 10px; }
+.teachbacks ul { padding-left: 1.1em; }
+.teachbacks h4 { margin: 8px 0 4px; }
+.timeline { list-style: none; padding: 0 0 0 14px; margin: 8px 0; border-left: 2px solid var(--line); display: grid; gap: 12px; }
+.timeline li { position: relative; }
+.timeline li::before { content: ''; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--scrub); }
+.timeline li.past { opacity: 0.55; }
+.timeline .tl-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.timeline p { margin: 2px 0; }
+.timeline p, .timeline .linkbtn, .timeline .tl-head span { padding: 0; margin-left: 0; text-align: left; }

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { serializeBank } from '../csv/bank'
-import { newId, toJsonl } from '../events/log'
+import { fromJsonl, newId, restorable, toJsonl } from '../events/log'
 import { useApp } from './state'
 
 function download(name: string, text: string, type: string) {
@@ -24,6 +24,18 @@ export function Settings() {
   const [size, setSize] = useState(s.defaultSessionSize ?? 20)
   const [studyMsg, setStudyMsg] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [restoreMsg, setRestoreMsg] = useState<string | null>(null)
+  const restore = async (e: Event) => {
+    const f = (e.target as HTMLInputElement).files?.[0]
+    if (!f) return
+    const text = typeof f.text === 'function' ? await f.text() : await new Response(f).text()
+    const incoming = fromJsonl(text)
+    if (!incoming.length) return setRestoreMsg("That file has no study records. Pick a history file downloaded from this app.")
+    const add = restorable(data!.events, incoming)
+    if (add.length) await record(add)
+    setRestoreMsg(add.length ? `Added ${add.length} study record${add.length === 1 ? '' : 's'}. They sync on the next sync.` : 'Nothing to add: this device already has every record in that file.')
+    ;(e.target as HTMLInputElement).value = ''
+  }
 
   const save = async () => {
     await saveSettings({ token: token.trim() || undefined, device: device.trim() || 'device', owner: owner.trim(), repo: repo.trim(), examSeconds: Math.max(10, seconds) })
@@ -126,6 +138,12 @@ export function Settings() {
           <button class="ghost" onClick={() => download('exam-bank-questions.csv', serializeBank(data!.bank), 'text/csv')}>Download questions</button>
           <button class="ghost" onClick={() => download('exam-bank-history.jsonl', toJsonl(data!.events), 'application/json')}>Download history</button>
         </div>
+        <label class="field">
+          Restore history from a backup
+          <input type="file" accept=".jsonl,.json,application/json,text/plain" onChange={(e) => void restore(e)} />
+        </label>
+        <p class="muted">Adds records from a downloaded history file that this device doesn't have. Nothing is removed. Your token is never in the file.</p>
+        {restoreMsg && <p class="notice" role="status">{restoreMsg}</p>}
       </div>
     </section>
   )

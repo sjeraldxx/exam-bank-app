@@ -35,6 +35,7 @@ function download(name: string, text: string, type = 'text/csv') {
 export function Import() {
   const { data, github, refresh, go, store } = useApp()
   const [file, setFile] = useState<{ name: string; text: string } | null>(null)
+  const [pasted, setPasted] = useState('')
   const [subject, setSubject] = useState<SubjectCode | ''>('')
   const [bloom, setBloom] = useState<Bloom>('remember')
   const [course, setCourse] = useState('')
@@ -90,6 +91,13 @@ export function Import() {
           Choose a file (.csv or .json)
           <input type="file" accept=".csv,.json,text/csv,application/json" onChange={(e) => void pick(e)} />
         </label>
+        <label class="field">
+          Or paste CSV (for example, questions Claude wrote from your notes)
+          <textarea rows={5} value={pasted} onInput={(e) => setPasted((e.target as HTMLTextAreaElement).value)} placeholder="id,subject,course,topic,…" />
+        </label>
+        <div class="row">
+          <button class="ghost" disabled={!pasted.trim()} onClick={() => setFile({ name: `pasted-${new Date().toISOString().slice(0, 10)}.csv`, text: pasted.trim() + '\n' })}>Check pasted questions</button>
+        </div>
         {file && kind && <p class={kind === 'unknown' ? 'notice' : 'muted'}>{KIND_LABEL[kind]}</p>}
         {file && kind && kind !== 'v1' && kind !== 'unknown' && (
           <div class="row">

@@ -76,7 +76,22 @@ export function notesQuizPrompt(noteName: string, from: number, to: number, page
     `Give them as CSV rows for my Exam Bank with this header, leaving id empty and verified as N${subject ? `, using subject ${subject}` : ''}:`,
     HEADER.join(','),
     'Put why_wrong as "B: reason | C: reason | D: reason" for the wrong letters, a one-line memory hook in hook, and the note name and page in source.',
+    'Put the whole CSV, header included, in one code block so I can paste it into Add questions.',
     '',
     body,
+  ].join('\n')
+}
+
+/** Asks Claude to check an explanation written in the student's own words. */
+export function teachBackPrompt(q: Question, text: string): string {
+  return [
+    'I am a medical student practicing "teach it back". Check my explanation of the idea behind this question.',
+    'Say what I got right, correct anything wrong or missing in a few lines, and give one follow-up question that tests the same idea from another angle.',
+    '',
+    `Question: ${q.stem}`,
+    `Answer: ${q.options[q.answer]}`,
+    `Explanation from my bank: ${q.explanation}`,
+    '',
+    `My explanation: ${text}`,
   ].join('\n')
 }

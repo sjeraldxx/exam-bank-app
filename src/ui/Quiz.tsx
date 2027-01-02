@@ -8,6 +8,7 @@ import { Icon } from './Icon'
 import { ClaudeButtons, LawBadge, MissReasonChips } from './ReviewTools'
 import { NotesLink } from './NotesLink'
 import { ReportProblem } from './ReportProblem'
+import { TeachBack } from './TeachBack'
 
 const POS = ['A', 'B', 'C', 'D', 'E']
 
@@ -176,6 +177,7 @@ export function Quiz() {
           <LawBadge q={q} />
           {!practice && (draft.chosen !== q.answer || draft.confidence === 'guessed') && <MissReasonChips sessionId={s.id} qid={q.id} />}
           <ClaudeButtons q={q} chosen={draft.chosen} />
+          <TeachBack key={q.id} q={q} device={cfg.device} />
           <NotesLink key={q.id} q={q} />
           <div class="tools">
             <label class="field inline">
