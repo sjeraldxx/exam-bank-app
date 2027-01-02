@@ -1016,3 +1016,28 @@ fieldset { min-width: 0; }
 .course-tabs { display: flex; gap: .3rem; margin: 0 0 .8rem; flex-wrap: wrap; }
 .course-tabs button { flex: 1; min-width: 0; padding: .55rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer; }
 .course-tabs button.on { background: var(--brand); color: var(--brand-ink); border-color: transparent; }
+
+/* Prescribe */
+.prescribe h3, .rxcase h3 { margin-top: 20px; }
+.rx-conditions, .rx-druglist, .rx-lines { list-style: none; padding: 0; margin: 8px 0 0; }
+.rx-conditions { display: grid; gap: 8px; }
+.rx-condition { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.rx-druglist { display: flex; flex-wrap: wrap; gap: 8px; }
+.rx-patient { margin: 12px 0; }
+.rx-step { margin-top: 16px; }
+.rx-step .options { margin: 10px 0; }
+.rx-twist { margin-bottom: 10px; }
+.rx-dose { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.rx-dose .small { grid-column: 1 / -1; margin: 0; }
+.rx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rx-chip { display: inline-flex; align-items: center; gap: 6px; }
+.rx-lines li { margin: 6px 0; }
+.rx-summary { margin-top: 16px; }
+.rx-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+.rx-drug { width: min(640px, 100%); max-height: 88vh; overflow-y: auto; border-radius: var(--radius) var(--radius) 0 0; padding: 18px 18px 28px; }
+@media (min-width: 700px) { .rx-overlay { align-items: center; } .rx-drug { border-radius: var(--radius); } }
+.rx-drug-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.rx-drug h4 { margin: 14px 0 4px; font-size: 14px; }
+.rx-drug ul { margin: 0; padding-left: 18px; }
+.rx-boxed { border: 2px solid var(--miss); border-radius: 8px; padding: 10px 12px; margin-top: 12px; background: var(--miss-soft); }
+.rx-boxed p { margin: 4px 0 0; }

@@ -5,9 +5,10 @@ import type { Case, Credit } from '../csv/cases'
 import type { Event, Question, Station } from '../domain/types'
 import type { NoteFile } from '../notes/model'
 import type { Lesson } from '../course/types'
+import type { DrugCard, RxCase } from '../rx/types'
 
-/** A synced course file: a parsed lesson or a diagram's SVG text. */
-export type CourseFile = { lesson: Lesson } | { svg: string }
+/** A synced course file: a parsed lesson, a diagram's SVG text, or a Prescribe case or drug card. */
+export type CourseFile = { lesson: Lesson } | { svg: string } | { rxCase: RxCase } | { drug: DrugCard }
 
 export interface Settings {
   token?: string
@@ -52,7 +53,7 @@ export interface Store {
   /** Stores (or with null, removes) one course file by its repo path. */
   putCourseFile(path: string, value: CourseFile | null): Promise<void>
   /** Every synced lesson, diagram SVGs by diagram id (file name without .svg), and the paths stored. */
-  getCourse(): Promise<{ lessons: Lesson[]; svgs: Map<string, string>; files: string[] }>
+  getCourse(): Promise<{ lessons: Lesson[]; svgs: Map<string, string>; rxCases: RxCase[]; drugs: DrugCard[]; files: string[] }>
   replaceStationFile(file: string, station: Station | null): Promise<void>
   putMedia(path: string, sha: string, blob: Blob): Promise<void>
   getMedia(path: string): Promise<Blob | null>
@@ -172,12 +173,16 @@ export async function openStore(name = 'exam-bank'): Promise<Store> {
       const [keys, values] = await Promise.all([tx.store.getAllKeys(), tx.store.getAll()])
       const lessons: Lesson[] = []
       const svgs = new Map<string, string>()
+      const rxCases: RxCase[] = []
+      const drugs: DrugCard[] = []
       keys.forEach((k, i) => {
         const v = values[i] as CourseFile
         if ('lesson' in v) lessons.push(v.lesson)
+        else if ('rxCase' in v) rxCases.push(v.rxCase)
+        else if ('drug' in v) drugs.push(v.drug)
         else svgs.set(String(k).split('/').pop()!.replace(/\.svg$/, ''), v.svg)
       })
-      return { lessons, svgs, files: keys.map(String) }
+      return { lessons, svgs, rxCases, drugs, files: keys.map(String) }
     },
     replaceStationFile: (file, station) => replaceByFile('stations', file, station ? [station] : []),
     async putMedia(path, sha, blob) {

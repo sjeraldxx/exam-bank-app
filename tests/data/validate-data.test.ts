@@ -7,6 +7,7 @@ import { parseCases, parseCredits } from '../../src/csv/cases'
 import { ask, startStation } from '../../src/osce/engine'
 import { parseStation } from '../../src/osce/station'
 import { REVEALABLE } from '../../src/domain/types'
+import { checkRxCase, parseDrug, parseRxCase } from '../../src/rx/parse'
 
 const DIR = process.env.DATA_DIR
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
@@ -34,6 +35,20 @@ test.skipIf(!DIR)('every question, case, credit and station file is valid', () =
       r.station.media.forEach((m) => media.add(m))
       r.station.items.forEach((i) => i.media.forEach((m) => media.add(m)))
     }
+  }
+  const drugIds = new Set<string>()
+  for (const f of files('rx/drugs', '.json')) {
+    const r = parseDrug(readFileSync(f, 'utf-8'), relative(DIR!, f))
+    if (!r.drug) problems.push(`${relative(DIR!, f)}: ${r.errors.join('; ')}`)
+    else { if (drugIds.has(r.drug.id)) problems.push(`duplicate drug id ${r.drug.id}`); drugIds.add(r.drug.id) }
+  }
+  const rxIds = new Set<string>()
+  for (const f of files('rx/cases', '.json')) {
+    const r = parseRxCase(readFileSync(f, 'utf-8'), relative(DIR!, f))
+    if (!r.rxCase) { problems.push(`${relative(DIR!, f)}: ${r.errors.join('; ')}`); continue }
+    if (rxIds.has(r.rxCase.id)) problems.push(`duplicate rx case id ${r.rxCase.id}`)
+    rxIds.add(r.rxCase.id)
+    checkRxCase(r.rxCase, drugIds).forEach((p) => problems.push(`${relative(DIR!, f)}: ${p}`))
   }
   for (const m of media) {
     try { statSync(join(DIR!, m)) } catch { problems.push(`missing image ${m}`) }
