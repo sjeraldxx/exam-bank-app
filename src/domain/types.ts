@@ -102,11 +102,20 @@ export type LessonDoneEvent = { kind: 'lessondone'; id: string; at: string; devi
 /** Your self-grade for one recall item ("<lessonId>/<itemId>"). */
 export type RecallEvent = { kind: 'recall'; id: string; at: string; device: string; itemId: string; rating: 'again' | 'hard' | 'good' }
 
+/** Your own explanation of a question's idea, written after the answer was shown. */
+export type TeachbackEvent = { kind: 'teachback'; id: string; at: string; device: string; qid: string; text: string }
+/** Weekly targets; the latest one counts. 0 = no target. */
+export type GoalsEvent = { kind: 'goals'; id: string; at: string; device: string; questionsPerWeek: number; studyHoursPerWeek: number }
+/** estimate: a suggested date not yet changed by you. */
+export interface Milestone { id: string; title: string; date: string; focus: string; estimate?: boolean }
+/** The road to the PLE; the latest one replaces the earlier list. */
+export type RoadmapEvent = { kind: 'roadmap'; id: string; at: string; device: string; milestones: Milestone[] }
+
 export type Event =
   | AttemptEvent | CheckinEvent | SessionEvent | VerifyEvent | FlagEvent | OsceEvent | ProfileEvent
   | PlanEvent | MissTagEvent | MockStartEvent | MockBlockEvent | NoteMarkEvent | NoteTagEvent | NoteReadEvent
   | TemplateEvent | DayTypeEvent | BlockEditEvent | CalItemEvent | BlockStatusEvent
-  | LessonStepEvent | LessonDoneEvent | RecallEvent
+  | LessonStepEvent | LessonDoneEvent | RecallEvent | TeachbackEvent | GoalsEvent | RoadmapEvent
 
 // ── OSCE (phase 3) ──────────────────────────────────────────────
 export type Ward = 'IM' | 'PEDIA' | 'OB' | 'SURG' | 'FCM' | 'PSYCH'

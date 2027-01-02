@@ -1,3 +1,4 @@
+import { plannerIcs } from '../planner/ics'
 import { useMemo, useState } from 'preact/hooks'
 import { addDays, parseLocalDate, SUBJECTS } from '../domain/config'
 import type { CalItemEvent, Event, SubjectCode } from '../domain/types'
@@ -121,11 +122,34 @@ export function Calendar() {
       {view === 'week' && <WeekView s={p.s} date={date} today={p.today} onOpen={open} />}
       {view === 'month' && <MonthView s={p.s} date={date} today={p.today} onOpen={open} />}
       <ReminderSettings />
+      <PhoneExport p={p} />
     </section>
   )
 }
 
 type P = ReturnType<typeof usePlanner>
+
+function PhoneExport({ p }: { p: P }) {
+  const { now } = useApp()
+  const [done, setDone] = useState(false)
+  const exportIcs = () => {
+    const t = now().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([plannerIcs(p.s, p.today, 28, t)], { type: 'text/calendar' }))
+    a.download = `exam-bank-plan-${p.today}.ics`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL?.(a.href), 1000)
+    setDone(true)
+  }
+  return (
+    <div class="card">
+      <h3>Phone calendar</h3>
+      <p class="muted">Download the next 4 weeks of your plan (not sleep or free time) and open the file to add it to your phone's calendar. Blocks with a reminder get an alert. If you export again later, delete the old events first (or import into a separate calendar) so blocks don't appear twice.</p>
+      <button class="btn ghost" onClick={exportIcs}>Add to phone calendar</button>
+      {done && <p class="muted small" role="status">Downloaded. On iPhone, open it from Files or Downloads and tap Add All.</p>}
+    </div>
+  )
+}
 
 function ReminderSettings() {
   const [routine, setRoutine] = useState(routineReminders())

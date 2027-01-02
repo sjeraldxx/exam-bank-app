@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 import { startPlanRound } from './planSession'
 import { useApp } from './state'
 import { CoverageEditor, coverageText } from './CoverageEditor'
+import { Roadmap } from './Roadmap'
 import { SUBJECT_CODES } from '../domain/config'
 
 const SUGGESTED = ['Comprehensive exam', 'Physician Licensure Exam (PLE)']
@@ -70,6 +71,8 @@ export function Plan() {
         </div>
         {msg && <p class="muted" role="status">{msg}</p>}
       </div>
+
+      <Roadmap />
 
       {plan ? (
         <div class="card">

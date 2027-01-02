@@ -7,6 +7,7 @@ import { sessionCheer } from '../personal/cheers'
 import { ProgressRing } from './ProgressRing'
 import { startPlanRound } from './planSession'
 import { ClaudeButtons, LawBadge, MissReasonChips } from './ReviewTools'
+import { TeachBack } from './TeachBack'
 import { Icon } from './Icon'
 import { ReportProblem } from './ReportProblem'
 import { SUBJECTS } from '../domain/config'
@@ -93,6 +94,7 @@ export function Review() {
                 <LawBadge q={q} />
                 {!practice && <MissReasonChips sessionId={state.id} qid={q.id} />}
                 <ClaudeButtons q={q} chosen={draft.chosen} />
+                <TeachBack key={'tb-' + q.id} q={q} device={data!.settings.device} />
                 <ReportProblem qid={q.id} device={cfg.device} withVerify />
               </li>
             ))}

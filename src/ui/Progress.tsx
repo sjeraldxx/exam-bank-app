@@ -6,6 +6,7 @@ import { osceSummary, redoList } from '../stats/osce'
 import { WARDS } from '../domain/types'
 import { WARD_LABEL } from './osceLabels'
 import { useApp } from './state'
+import { WeeklyReport } from './WeeklyReport'
 import { Icon } from './Icon'
 import { streak } from '../personal/streak'
 import { useEffect, useMemo } from 'preact/hooks'
@@ -189,6 +190,7 @@ export function Progress() {
   return (
     <section class="progress">
       <h2>Progress</h2>
+      <WeeklyReport />
       <div class="prog-top">
       <div class="prog-stats">
       <div class="seg tabs" role="tablist">

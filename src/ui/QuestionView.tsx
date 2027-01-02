@@ -5,6 +5,9 @@ import { newId } from '../events/log'
 import { Icon } from './Icon'
 import { MediaImage } from './MediaImage'
 import { useApp } from './state'
+import { TeachBack } from './TeachBack'
+import type { TeachbackEvent } from '../domain/types'
+import { localDate } from '../domain/config'
 import { ClaudeButtons, LawBadge } from './ReviewTools'
 import { NotesLink } from './NotesLink'
 
@@ -49,6 +52,16 @@ export function QuestionView({ q, onBack }: { q: Question; onBack: () => void })
         <LawBadge q={q} />
         <ClaudeButtons q={q} />
         <NotesLink key={q.id} q={q} />
+        {(() => {
+          const mine = data!.events.filter((e): e is TeachbackEvent => e.kind === 'teachback' && e.qid === q.id)
+          return mine.length > 0 && (
+            <div class="teachbacks">
+              <h4>Your explanations</h4>
+              <ul>{mine.sort((a, b) => b.at.localeCompare(a.at)).map((t) => <li key={t.id}><span class="muted small">{localDate(new Date(t.at))}</span> {t.text}</li>)}</ul>
+            </div>
+          )
+        })()}
+        <TeachBack key={'tb-' + q.id} q={q} device={data!.settings.device} />
       </div>
       <div class="row">
         {q.verified

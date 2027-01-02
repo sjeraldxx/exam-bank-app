@@ -44,3 +44,8 @@ test('options are shuffled with the given random source, keeping every option', 
   expect([...out].sort()).toEqual(['a', 'b', 'c', 'd'])
   expect(out).not.toEqual(['a', 'b', 'c', 'd'])
 })
+
+test('offers every 4 weeks for long-acting injections', async () => {
+  const { FREQUENCIES } = await import('../../src/rx/grade')
+  expect(FREQUENCIES).toContain('every 4 weeks')
+})
