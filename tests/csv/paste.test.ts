@@ -8,3 +8,11 @@ test('strips chat text and code fences around pasted CSV', () => {
 test('leaves plain CSV alone', () => {
   expect(cleanPasted('id,subject\n,ANAT\n')).toBe('id,subject\n,ANAT\n')
 })
+
+import { parseWhyWrong } from '../../src/csv/bank'
+test('grouped why-wrong lines apply to each letter', () => {
+  expect(parseWhyWrong('B–D: all too short')).toEqual({ B: 'all too short', C: 'all too short', D: 'all too short' })
+  expect(parseWhyWrong('B and C: wrong drug | D: too late')).toEqual({ B: 'wrong drug', C: 'wrong drug', D: 'too late' })
+  expect(parseWhyWrong('C, D: no')).toEqual({ C: 'no', D: 'no' })
+  expect(parseWhyWrong('B: single')).toEqual({ B: 'single' })
+})

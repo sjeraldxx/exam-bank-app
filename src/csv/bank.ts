@@ -78,7 +78,17 @@ const flag = (v: string, dflt: boolean) => {
 export function parseWhyWrong(s: string): Partial<Record<Letter, string>> {
   const out: Partial<Record<Letter, string>> = {}
   for (const part of s.split('|')) {
-    const m = part.trim().match(/^([A-Ea-e])\s*[:.)-]\s*([\s\S]*)$/)
+    const t = part.trim()
+    // A range ("B–D:") or list ("B and C:", "C, D:") shares one reason.
+    const g = t.match(/^([A-Ea-e](?:\s*(?:[–-]|to|and|&|,|\/)\s*[A-Ea-e])+)\s*:\s*([\s\S]*)$/)
+    if (g) {
+      const letters = g[1].match(/\b[A-Ea-e]\b/g)!.map((l) => l.toUpperCase())
+      const range = /[–-]|TO/.test(g[1].toUpperCase()) && letters.length === 2
+      const picked = range ? LETTERS.slice(LETTERS.indexOf(letters[0] as Letter), LETTERS.indexOf(letters[1] as Letter) + 1) : letters
+      for (const l of picked) out[l as Letter] = g[2].trim()
+      continue
+    }
+    const m = t.match(/^([A-Ea-e])\s*[:.)-]\s*([\s\S]*)$/)
     if (m) out[m[1].toUpperCase() as Letter] = m[2].trim()
   }
   return out
