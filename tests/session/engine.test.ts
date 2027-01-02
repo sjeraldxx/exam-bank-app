@@ -96,3 +96,23 @@ test('exam time keeps running across pause', async () => {
   s = next(answer(s, c, 'A', 30_000), 30_000)
   expect(remainingSeconds(s, c, 45_000)).toBe(45)
 })
+
+test('an answer can be changed until confidence locks it', () => {
+  const c = cfg()
+  let s = startSession(c, seq(2), 0)
+  s = answer(s, c, 'B', 1000)
+  s = answer(s, c, 'A', 3000)
+  expect(s.answers[0]!.chosen).toBe('A')
+  expect(s.answers[0]!.ms).toBe(3000)
+  s = rateConfidence(s, 'sure')
+  s = answer(s, c, 'C', 5000)
+  expect(s.answers[0]!.chosen).toBe('A')
+})
+
+test('time running out on a picked answer keeps the pick', () => {
+  const c = cfg({ mode: 'exam' })
+  let s = startSession(c, seq(2), 0)
+  s = answer(s, c, 'B', 1000)
+  s = answer(s, c, null, 60000)
+  expect(s.answers[0]!.chosen).toBe('B')
+})

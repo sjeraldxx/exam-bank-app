@@ -57,9 +57,11 @@ const setCurrent = (s: SessionState, patch: Partial<AttemptDraft>): SessionState
 }
 
 export function answer(s: SessionState, _cfg: SessionConfig, chosen: Letter | null, now: number): SessionState {
-  if (s.answers[s.index]) return s
+  const prev = s.answers[s.index]
+  // A pick can be changed until confidence is rated; a timeout (null) never wipes a pick.
+  if (prev && (prev.confidence || chosen === null)) return s
   const answers = [...s.answers]
-  answers[s.index] = { chosen, ms: Math.max(0, now - s.lastMark), answeredAt: now }
+  answers[s.index] = { chosen, ms: (prev?.ms ?? 0) + Math.max(0, now - s.lastMark), answeredAt: now }
   return { ...s, answers, lastMark: now }
 }
 

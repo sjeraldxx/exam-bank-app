@@ -8,6 +8,7 @@ import { ProgressRing } from './ProgressRing'
 import { startPlanRound } from './planSession'
 import { ClaudeButtons, LawBadge, MissReasonChips } from './ReviewTools'
 import { Icon } from './Icon'
+import { ReportProblem } from './ReportProblem'
 import { SUBJECTS } from '../domain/config'
 
 export function whenText(due: Date, now: Date): string {
@@ -92,6 +93,7 @@ export function Review() {
                 <LawBadge q={q} />
                 {!practice && <MissReasonChips sessionId={state.id} qid={q.id} />}
                 <ClaudeButtons q={q} chosen={draft.chosen} />
+                <ReportProblem qid={q.id} device={cfg.device} withVerify />
               </li>
             ))}
           </ul>
