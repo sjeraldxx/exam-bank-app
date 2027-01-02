@@ -34,7 +34,7 @@ export function todayCounts(events: Event[], today: string): TodayCounts {
       if (!first.has(e.qid) || first.get(e.qid)! > d) first.set(e.qid, d)
       if (d === today && e.wasDue) c.reviews++
     } else if (d !== today) continue
-    else if (e.kind === 'recall') c.recall++
+    else if (e.kind === 'recall' && !e.itemId.startsWith('rx/')) c.recall++
     else if (e.kind === 'lessondone' && !c.lessonsDone.includes(e.lessonId)) c.lessonsDone.push(e.lessonId)
   }
   for (const d of first.values()) if (d === today) c.new++

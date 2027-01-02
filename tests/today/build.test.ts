@@ -46,6 +46,7 @@ describe('todayCounts', () => {
       { kind: 'attempt', qid: 'b', at: at('2027-01-02'), wasDue: false },
       { kind: 'recall', itemId: 'x', at: at('2027-01-02') },
       { kind: 'recall', itemId: 'y', at: at('2027-01-01') },
+      { kind: 'recall', itemId: 'rx/case-1', at: at('2027-01-02') },
       { kind: 'lessondone', lessonId: 'l1', at: at('2027-01-02') },
     ]
     expect(todayCounts(ev, '2027-01-02')).toEqual({ reviews: 1, recall: 1, new: 1, lessonsDone: ['l1'] })

@@ -28,7 +28,7 @@ export function ReportProblem({ qid, device, withVerify }: { qid: string; device
           <button class="primary small" onClick={() => void send()}>Send report</button>
         </div>
       )}
-      {sent && <p class="muted small" role="status">Report sent. It shows in the Bank under My reports, and gets fixed next time we work.</p>}
+      {sent && <p class="muted small" role="status">Report sent. It gets checked and fixed next time we work.</p>}
     </div>
   )
 }

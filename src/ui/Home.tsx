@@ -23,6 +23,7 @@ import { daysText } from './Plan'
 import { useMedia } from './useMedia'
 import { planned, TodayPlan } from './Calendar'
 import { CourseCard } from './Course'
+import { PrescribeCard } from './Prescribe'
 import { TodayCard } from './Today'
 import { plannerState } from '../planner/engine'
 
@@ -303,6 +304,7 @@ export function Home() {
           <Icon name="osce" /><strong>OSCE</strong><span>{redo ? `${redo} OSCE station${redo === 1 ? '' : 's'} due for a redo` : d.stations.length ? `${d.stations.length} stations` : 'Arrive on sync'}</span>
         </button>
         <CourseCard />
+        <PrescribeCard />
         <button class="shortcut" onClick={() => go('mock')}>
           <Icon name="clock" /><strong>Mock board</strong><span>{mockText}</span>
         </button>

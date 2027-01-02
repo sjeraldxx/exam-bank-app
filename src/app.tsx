@@ -12,6 +12,7 @@ import { OscePicker } from './ui/OscePicker'
 import { OsceStation } from './ui/OsceStation'
 import { Welcome } from './ui/Welcome'
 import { Mock } from './ui/Mock'
+import { Prescribe, RxCasePlayer } from './ui/Prescribe'
 import { Plan } from './ui/Plan'
 import { Recall } from './ui/Recall'
 import { Listen } from './ui/Listen'
@@ -36,7 +37,7 @@ function Shell({ deps }: { deps: Deps }) {
   const app = useAppState(deps)
   const { route, data, go, session } = app
   const rail = useMedia(RAIL_QUERY)
-  const inSession = route === 'quiz' || route === 'note' || route === 'lesson' || route === 'courserecall' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
+  const inSession = route === 'quiz' || route === 'note' || route === 'lesson' || route === 'courserecall' || route === 'rxcase' || (route === 'osce-station' && !!app.activeStation && app.activeStation.state.stage === 'encounter')
   const navShown = !inSession && !(data && !data.settings.welcomed && !data.name)
   const pills = (
     <>
@@ -51,7 +52,7 @@ function Shell({ deps }: { deps: Deps }) {
       )}
     </>
   )
-  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station', 'mock', 'plan', 'recall', 'listen', 'course', 'lesson', 'courserecall'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
+  const tabRoute = ['setup', 'quiz', 'review', 'osce', 'osce-station', 'mock', 'plan', 'recall', 'listen', 'course', 'lesson', 'courserecall', 'prescribe', 'rxcase'].includes(route) ? 'home' : route === 'import' ? 'bank' : route
   return (
     <Ctx.Provider value={app}>
       <div class={rail && navShown ? 'app has-rail' : 'app'}>
@@ -82,6 +83,8 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'course' && <Course />}
               {route === 'lesson' && <LessonPlayer />}
               {route === 'courserecall' && <CourseRecall />}
+              {route === 'prescribe' && <Prescribe />}
+              {route === 'rxcase' && <RxCasePlayer key={app.rxCaseId ?? ''} />}
             </>
           )}
         </main>

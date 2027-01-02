@@ -14,6 +14,8 @@ import { overconfident } from '../stats/calibration'
 import { normalizeQuestion, type Settings, type Store } from '../store/db'
 import { GitHub } from '../sync/github'
 import type { Lesson } from '../course/types'
+import type { DrugCard, RxCase } from '../rx/types'
+import { dueRx, rxSchedule } from '../rx/grade'
 import { dueRecall, lessonProgress, recallSchedule } from '../course/progress'
 import { needsFullSync, sync } from '../sync/sync'
 
@@ -25,7 +27,7 @@ export interface Deps {
   initialRoute?: Route
 }
 
-export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note' | 'calendar' | 'course' | 'lesson' | 'courserecall'
+export type Route = 'home' | 'setup' | 'quiz' | 'review' | 'progress' | 'import' | 'bank' | 'settings' | 'osce' | 'osce-station' | 'mock' | 'plan' | 'recall' | 'listen' | 'notes' | 'note' | 'calendar' | 'course' | 'lesson' | 'courserecall' | 'prescribe' | 'rxcase'
 
 export interface Data {
   bank: Question[]
@@ -51,6 +53,10 @@ export interface Data {
   lessons: Lesson[]
   svgs: Map<string, string>
   recallDue: string[]
+  /** Prescribe cases and drug cards, and the cases due now (then never-done cases). */
+  rxCases: RxCase[]
+  drugs: Map<string, DrugCard>
+  rxDue: RxCase[]
 }
 
 export interface ActiveSession { cfg: SessionConfig; state: SessionState; practice: boolean }
@@ -93,6 +99,9 @@ export interface AppCtx {
   /** The lesson open in the player, or the recall items being reviewed. */
   courseNav: CourseNav
   setCourseNav: (n: CourseNav) => void
+  /** The Prescribe case open in the player. */
+  rxCaseId: string | null
+  setRxCaseId: (id: string | null) => void
 }
 export interface CourseNav { lessonId?: string; recall?: string[]; course?: import('../course/types').CourseId }
 export interface RecallSet { title: string; qids: string[] }
@@ -112,7 +121,7 @@ export function guessDevice(): string {
   return 'browser'
 }
 
-interface Extra { cases: Case[]; credits: Map<string, Credit>; media: Set<string>; stations: Station[]; lessons: Lesson[]; svgs: Map<string, string> }
+interface Extra { cases: Case[]; credits: Map<string, Credit>; media: Set<string>; stations: Station[]; lessons: Lesson[]; svgs: Map<string, string>; rxCases?: RxCase[]; drugs?: DrugCard[] }
 
 function derive(bank: Question[], events: Event[], settings: Settings, now: Date, extra: Extra): Data {
   const overlay = verifiedOverlay(events)
@@ -143,6 +152,9 @@ function derive(bank: Question[], events: Event[], settings: Settings, now: Date
     lessons: extra.lessons,
     svgs: extra.svgs,
     recallDue: dueRecall(recallSchedule(events), now, extra.lessons, lessonProgress(events).done),
+    rxCases: extra.rxCases ?? [],
+    drugs: new Map((extra.drugs ?? []).map((d) => [d.id, d])),
+    rxDue: dueRx(rxSchedule(events), now, [...(extra.rxCases ?? [])].sort((a, b) => a.condition.localeCompare(b.condition) || a.id.localeCompare(b.id))),
   }
 }
 
@@ -163,6 +175,7 @@ export function useAppState(deps: Deps): AppCtx {
   const [openNote, setOpenNote] = useState<OpenNote | null>(null)
   const [notesSubject, setNotesSubject] = useState<SubjectCode | null>(null)
   const [courseNav, setCourseNav] = useState<CourseNav>({})
+  const [rxCaseId, setRxCaseId] = useState<string | null>(null)
   const settingsRef = useRef<Settings | null>(null)
 
   const refresh = useCallback(async () => {
@@ -175,7 +188,7 @@ export function useAppState(deps: Deps): AppCtx {
       await deps.store.setSettings({ device: settings.device })
     }
     settingsRef.current = settings
-    setData(derive(bank, events, settings, now(), { cases, credits, media: new Set(mediaIdx.keys()), stations, lessons: course.lessons, svgs: course.svgs }))
+    setData(derive(bank, events, settings, now(), { cases, credits, media: new Set(mediaIdx.keys()), stations, lessons: course.lessons, svgs: course.svgs, rxCases: course.rxCases, drugs: course.drugs }))
   }, [deps.store])
 
   const github = useCallback(() => (settingsRef.current ? makeGitHub(settingsRef.current) : null), [])
@@ -258,8 +271,8 @@ export function useAppState(deps: Deps): AppCtx {
     () => ({
       data, now, rand, route, go, record, refresh, syncNow, syncing, saveSettings, github,
       session, setSession: setSessionPersist, review, setReview, setupPreset, setSetupPreset, store: deps.store,
-      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote, notesSubject, setNotesSubject, courseNav, setCourseNav,
+      activeStation, setActiveStation, openStation, setOpenStation, recallSet, setRecallSet, notesFolder, setNotesFolder, openNote, setOpenNote, notesSubject, setNotesSubject, courseNav, setCourseNav, rxCaseId, setRxCaseId,
     }),
-    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote, notesSubject, courseNav],
+    [data, route, syncing, session, review, setupPreset, activeStation, openStation, recallSet, notesFolder, openNote, notesSubject, courseNav, rxCaseId],
   )
 }

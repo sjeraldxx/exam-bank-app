@@ -4,6 +4,7 @@ import { parseCases, parseCredits } from '../csv/cases'
 import { parseStation } from '../osce/station'
 import { checkLesson, parseLesson } from '../course/parse'
 import { sanitizeSvg } from '../course/svg'
+import { checkRxCase, parseDrug, parseRxCase } from '../rx/parse'
 import type { Event } from '../domain/types'
 import { eventFilePath, fromJsonl, mergeEvents, toJsonl } from '../events/log'
 import type { Store } from '../store/db'
@@ -201,7 +202,45 @@ async function pull(store: Store, gh: GitHub) {
     remember(path, file.sha, [])
     await store.putCourseFile(path, { lesson: r.lesson! })
   }
-  const courseNow = new Set([...svgFiles, ...lessonFiles])
+  // Prescribe: drug cards first, so each changed case is checked against the cards it links to.
+  const drugFiles = paths('rx/drugs/', '.json')
+  const drugIds = new Set(courseLocal.drugs.filter((d) => drugFiles.includes(d.file)).map((d) => d.id))
+  for (const path of drugFiles) {
+    if (unchanged(path)) continue
+    const file = await gh.get(path)
+    if (!file) continue
+    const r = parseDrug(file.text, path)
+    if (!r.drug) {
+      remember(path, file.sha, [`${path}: ${r.errors.slice(0, 3).join('; ')} — drug card skipped.`])
+      continue
+    }
+    remember(path, file.sha, [])
+    const old = courseLocal.drugs.find((x) => x.file === path)
+    if (old) drugIds.delete(old.id)
+    await store.putCourseFile(path, { drug: r.drug })
+    drugIds.add(r.drug.id)
+  }
+  const rxFiles = paths('rx/cases/', '.json')
+  for (const path of rxFiles) {
+    if (unchanged(path)) continue
+    const file = await gh.get(path)
+    if (!file) continue
+    const r = parseRxCase(file.text, path)
+    const found = r.rxCase ? checkRxCase(r.rxCase, drugIds) : r.errors
+    if (found.length) {
+      remember(path, 'retry', [`${path}: ${found.slice(0, 3).join('; ')} — case skipped.`])
+      continue
+    }
+    remember(path, file.sha, [])
+    await store.putCourseFile(path, { rxCase: r.rxCase! })
+  }
+  // Cases already on the device whose drug card was removed or renamed keep working, but say so.
+  for (const c of (await store.getCourse()).rxCases) {
+    if (!rxFiles.includes(c.file)) continue
+    const missing = checkRxCase(c, drugIds)
+    if (missing.length) problems.push(`${c.file}: ${missing.slice(0, 3).join('; ')}`)
+  }
+  const courseNow = new Set([...svgFiles, ...lessonFiles, ...drugFiles, ...rxFiles])
   for (const stale of courseLocal.files) if (!courseNow.has(stale)) await store.putCourseFile(stale, null)
 
   // Images: only those something uses, only when changed
