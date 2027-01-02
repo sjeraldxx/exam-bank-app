@@ -84,7 +84,7 @@ function Shell({ deps }: { deps: Deps }) {
               {route === 'lesson' && <LessonPlayer />}
               {route === 'courserecall' && <CourseRecall />}
               {route === 'prescribe' && <Prescribe />}
-              {route === 'rxcase' && <RxCasePlayer />}
+              {route === 'rxcase' && <RxCasePlayer key={app.rxCaseId ?? ''} />}
             </>
           )}
         </main>

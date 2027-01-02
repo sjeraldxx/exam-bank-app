@@ -28,3 +28,10 @@ test('drug cards parse and need a mechanism', () => {
   expect(parseDrug(drugJson(), 'rx/drugs/a.json').drug!.name).toBe('Amoxicillin')
   expect(parseDrug(drugJson({ moa: '' }), 'x').drug).toBeUndefined()
 })
+
+test('dose units and frequencies must be ones the form offers', () => {
+  const j = JSON.parse(caseJson()); j.steps[1].unit = 'mg/kg'
+  expect(parseRxCase(JSON.stringify(j), 'x').errors.join()).toMatch(/unit/)
+  const k = JSON.parse(caseJson()); k.steps[1].frequency = ['q8h']
+  expect(parseRxCase(JSON.stringify(k), 'x').errors.join()).toMatch(/frequency/)
+})

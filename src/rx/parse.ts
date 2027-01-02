@@ -1,3 +1,4 @@
+import { FREQUENCIES, UNITS } from './grade'
 import type { DrugCard, RxCase, RxStep } from './types'
 
 const str = (v: unknown) => typeof v === 'string' && v.trim() !== ''
@@ -21,8 +22,8 @@ function stepErrors(s: any, i: number): string[] {
   } else if (s.type === 'dose') {
     if (!str(s.drug)) e.push(`${at}: drug is missing`)
     if (typeof s.min !== 'number' || typeof s.max !== 'number' || s.min <= 0 || s.min > s.max) e.push(`${at}: min and max must be numbers with 0 < min ≤ max`)
-    if (!str(s.unit)) e.push(`${at}: unit is missing`)
-    if (!strs(s.frequency) || !s.frequency.length) e.push(`${at}: frequency must list accepted frequencies`)
+    if (!(UNITS as readonly string[]).includes(s.unit)) e.push(`${at}: unit must be one of ${UNITS.join(', ')}`)
+    if (!strs(s.frequency) || !s.frequency.length || s.frequency.some((f: string) => !(FREQUENCIES as readonly string[]).includes(f))) e.push(`${at}: frequency must list labels from: ${FREQUENCIES.join(', ')}`)
     if (s.days !== null && !(Array.isArray(s.days) && s.days.length === 2 && s.days.every((d: unknown) => typeof d === 'number' && d > 0) && s.days[0] <= s.days[1])) e.push(`${at}: days must be [min, max] or null`)
   } else e.push(`${at}: type must be choose or dose`)
   return e

@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { newId } from '../events/log'
-import { caseRating, FREQUENCIES, gradeChoose, gradeDose, rxSchedule, type DoseInput } from '../rx/grade'
+import { caseRating, FREQUENCIES, gradeChoose, gradeDose, rxSchedule, UNITS, type DoseInput } from '../rx/grade'
 import { rxKey, type DoseStep, type DrugCard, type RxCase, type RxStep } from '../rx/types'
 import { Icon } from './Icon'
 import { ReportProblem } from './ReportProblem'
 import { useApp } from './state'
 
-const UNITS = ['mg', 'g', 'mcg', 'mL', 'units', 'IU', 'tablet', 'drops', 'puffs', 'sachet']
 
 /** Study shortcut. */
 export function PrescribeCard() {
@@ -24,12 +23,25 @@ export function PrescribeCard() {
 function DrugDialog({ drug, onClose }: { drug: DrugCard; onClose: () => void }) {
   const list = (title: string, items?: string[]) => items?.length ? <><h4>{title}</h4><ul>{items.map((x) => <li key={x}>{x}</li>)}</ul></> : null
   const line = (title: string, text?: string) => text ? <><h4>{title}</h4><p>{text}</p></> : null
+  const close = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    close.current?.focus()
+    const body = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'Tab') { e.preventDefault(); close.current?.focus() }
+    }
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = body; opener?.focus?.() }
+  }, [])
   return (
     <div class="rx-overlay" onClick={onClose}>
       <div class="rx-drug card" role="dialog" aria-modal="true" aria-labelledby={`drug-${drug.id}`} onClick={(e) => e.stopPropagation()}>
         <div class="rx-drug-head">
           <div><h3 id={`drug-${drug.id}`}>{drug.name}</h3><p class="muted">{drug.class}</p></div>
-          <button class="iconbtn" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+          <button ref={close} class="iconbtn" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
         </div>
         {drug.boxedWarning && <div class="rx-boxed"><strong>Boxed warning</strong><p>{drug.boxedWarning}</p></div>}
         {line('How it works', drug.moa)}
@@ -73,12 +85,14 @@ export function Prescribe() {
     return [...m].sort((a, b) => a[0].localeCompare(b[0]))
   }, [d!.rxCases])
   const lastRating = (c: RxCase) => {
-    let r: string | undefined
-    for (const e of d!.events) if (e.kind === 'recall' && e.itemId === rxKey(c.id)) r = e.rating
-    return r
+    let r: { at: string; rating: string } | undefined
+    for (const e of d!.events) if (e.kind === 'recall' && e.itemId === rxKey(c.id) && (!r || e.at > r.at)) r = e
+    return r?.rating
   }
   const start = (pool: RxCase[]) => {
-    const next = d!.rxDue.find((c) => pool.includes(c)) ?? pool[0]
+    // Due or never-done cases first; otherwise the one that comes due soonest.
+    const soonest = [...pool].sort((a, b) => (sched.get(rxKey(a.id))?.due.getTime() ?? 0) - (sched.get(rxKey(b.id))?.due.getTime() ?? 0))[0]
+    const next = d!.rxDue.find((c) => pool.includes(c)) ?? soonest
     if (!next) return
     setRxCaseId(next.id)
     go('rxcase')
@@ -137,7 +151,7 @@ const keyText = (s: DoseStep) => `${s.min === s.max ? s.min : `${s.min}–${s.ma
 
 function StepView({ step, result, onCheck, drugs }: { step: RxStep; result?: Result; onCheck: (r: Result) => void; drugs: ReturnType<typeof useDrugDialog> }) {
   const [picked, setPicked] = useState<string[]>([])
-  const [dose, setDose] = useState<DoseInput>({ amount: '', unit: step.type === 'dose' ? step.unit : 'mg', frequency: '', days: '' })
+  const [dose, setDose] = useState<DoseInput>({ amount: '', unit: '', frequency: '', days: '' })
   const locked = !!result
   const multi = step.type === 'choose' && step.answer.length > 1
   const pick = (id: string) => setPicked(multi ? (picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]) : [id])
@@ -145,7 +159,7 @@ function StepView({ step, result, onCheck, drugs }: { step: RxStep; result?: Res
     if (step.type === 'choose') onCheck({ ok: gradeChoose(step, picked), picked })
     else { const g = gradeDose(step, dose); onCheck({ ok: g.ok, dose, parts: g.parts }) }
   }
-  const ready = step.type === 'choose' ? picked.length > 0 : dose.amount.trim() !== '' && dose.frequency !== ''
+  const ready = step.type === 'choose' ? picked.length > 0 : dose.amount.trim() !== '' && dose.unit !== '' && dose.frequency !== ''
   const optClass = (id: string) => {
     if (step.type !== 'choose') return 'opt'
     if (!locked) return picked.includes(id) ? 'opt picked' : 'opt'
@@ -166,13 +180,13 @@ function StepView({ step, result, onCheck, drugs }: { step: RxStep; result?: Res
       ) : (
         <div class="rx-dose">
           <label class="field">Dose<input inputMode="decimal" value={dose.amount} disabled={locked} onInput={(e) => setDose({ ...dose, amount: (e.target as HTMLInputElement).value })} /></label>
-          <label class="field">Unit<select value={dose.unit} disabled={locked} onChange={(e) => setDose({ ...dose, unit: (e.target as HTMLSelectElement).value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></label>
+          <label class="field">Unit<select value={dose.unit} disabled={locked} onChange={(e) => setDose({ ...dose, unit: (e.target as HTMLSelectElement).value })}><option value="">Choose</option>{UNITS.map((u) => <option key={u}>{u}</option>)}</select></label>
           <label class="field">How often<select value={dose.frequency} disabled={locked} onChange={(e) => setDose({ ...dose, frequency: (e.target as HTMLSelectElement).value })}><option value="">Choose</option>{FREQUENCIES.map((f) => <option key={f} value={f}>{f}</option>)}</select></label>
           <label class="field">For how many days<input inputMode="numeric" value={dose.days} placeholder="blank if single dose or long-term" disabled={locked} onInput={(e) => setDose({ ...dose, days: (e.target as HTMLInputElement).value })} /></label>
           <p class="muted small">Give the amount per dose for this patient.</p>
         </div>
       )}
-      {!locked && <p class="muted small">{step.type === 'choose' ? 'You can change your pick until you tap Check.' : ''}</p>}
+      {!locked && <p class="muted small">{step.type === 'choose' ? 'You can change your pick until you tap Check.' : 'Type the number only; pick the unit from the list.'}</p>}
       {!locked && <button class="btn primary" disabled={!ready} onClick={check}>Check</button>}
       {result && (
         <div class={result.ok ? 'feedback ok' : 'feedback miss'}>
@@ -201,7 +215,6 @@ export function RxCasePlayer() {
   const [at, setAt] = useState(0)
   const [finished, setFinished] = useState(false)
   const drugs = useDrugDialog()
-  useEffect(() => { setResults([]); setAt(0); setFinished(false) }, [rxCaseId])
   useEffect(() => { if (!c) go('prescribe') }, [c])
   if (!c) return null
   const misses = results.filter((r) => !r.ok).length

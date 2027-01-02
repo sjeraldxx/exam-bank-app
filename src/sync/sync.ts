@@ -211,10 +211,12 @@ async function pull(store: Store, gh: GitHub) {
     if (!file) continue
     const r = parseDrug(file.text, path)
     if (!r.drug) {
-      remember(path, 'retry', [`${path}: ${r.errors.slice(0, 3).join('; ')} — drug card skipped.`])
+      remember(path, file.sha, [`${path}: ${r.errors.slice(0, 3).join('; ')} — drug card skipped.`])
       continue
     }
     remember(path, file.sha, [])
+    const old = courseLocal.drugs.find((x) => x.file === path)
+    if (old) drugIds.delete(old.id)
     await store.putCourseFile(path, { drug: r.drug })
     drugIds.add(r.drug.id)
   }
@@ -231,6 +233,12 @@ async function pull(store: Store, gh: GitHub) {
     }
     remember(path, file.sha, [])
     await store.putCourseFile(path, { rxCase: r.rxCase! })
+  }
+  // Cases already on the device whose drug card was removed or renamed keep working, but say so.
+  for (const c of (await store.getCourse()).rxCases) {
+    if (!rxFiles.includes(c.file)) continue
+    const missing = checkRxCase(c, drugIds)
+    if (missing.length) problems.push(`${c.file}: ${missing.slice(0, 3).join('; ')}`)
   }
   const courseNow = new Set([...svgFiles, ...lessonFiles, ...drugFiles, ...rxFiles])
   for (const stale of courseLocal.files) if (!courseNow.has(stale)) await store.putCourseFile(stale, null)

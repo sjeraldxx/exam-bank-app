@@ -30,7 +30,7 @@ function MyReports({ onOpen }: { onOpen: (id: string) => void }) {
             <li key={flag.id} class={fix ? 'fixed' : ''}>
               <span class={fix ? 'badge fixed' : 'badge'}>{fix ? 'Fixed' : 'Open'}</span>
               <div>
-                <strong>{q ? q.topic : 'Question no longer in the bank'}</strong>
+                <strong>{q ? q.topic : flag.qid.startsWith('rx/') ? `Prescribe case ${flag.qid.slice(3)}` : 'Question no longer in the bank'}</strong>
                 <p>You wrote: {flag.note}</p>
                 {fix && <p class="muted">Fixed {fix.at}: {fix.note}</p>}
                 {q && <button class="linkbtn" onClick={() => onOpen(q.id)}>Open the question</button>}
